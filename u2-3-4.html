@@ -1,0 +1,2811 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>اختبار أمن تطبيقات الويب التفاعلي | ITBS 202 (الوحدات 2، 3، 4)</title>
+  <!-- تحميل خطي Cairo و Tajawal لدعم عربي أنيق وواضح -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet" />
+  <!-- تحميل Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'Tajawal', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Cairo', 'Tajawal', sans-serif;
+    }
+    .en-text {
+      direction: ltr;
+      unicode-bidi: isolate;
+      text-align: left;
+    }
+    /* شريط تمرير ناعم */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.55);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+  <!-- نافذة رسالة تنبيه مخصصة بدلاً من alert/confirm -->
+  <div id="customToast" class="fixed bottom-5 left-5 z-50 hidden max-w-md rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-800 shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+    <div class="flex items-center gap-3">
+      <span id="toastDot" class="h-2.5 w-2.5 shrink-0 rounded-full bg-indigo-500"></span>
+      <span id="toastMessage"></span>
+    </div>
+  </div>
+
+  <!-- نافذة تأكيد إعادة التعيين -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+      <h3 class="text-lg font-bold text-slate-900 dark:text-white">تأكيد إعادة تعيين التقدم</h3>
+      <p class="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+        هل أنت متأكد من مسح جميع إجاباتك ودرجاتك وحالات التقييم الذاتي المحفوظة؟ لن يتم حذف بنك الأسئلة، ولكن ستبدأ من جديد.
+      </p>
+      <div class="mt-6 flex items-center justify-end gap-3">
+        <button id="cancelResetBtn" type="button" class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">
+          إلغاء
+        </button>
+        <button id="confirmResetBtn" type="button" class="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700">
+          نعم، أعد التعيين
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة ملخص الأداء والمراجعة الشاملة -->
+  <div id="summaryModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+    <div class="max-h-[88vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-4 dark:border-slate-800">
+        <div>
+          <h3 class="text-xl font-extrabold text-slate-900 dark:text-white">تقرير الأداء والمراجعة الشاملة</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">تفصيل الإجابات الصحيحة، غير الصحيحة أو التي تحتاج مراجعة، والأسئلة المتبقية</p>
+        </div>
+        <button id="closeSummaryBtn" type="button" class="rounded-xl border border-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">
+          إغلاق ✕
+        </button>
+      </div>
+      <div id="summaryContent" class="mt-5 space-y-5"></div>
+    </div>
+  </div>
+
+  <!-- الشريط العلوي الثابت -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md dark:border-slate-800/80 dark:bg-slate-950/90">
+    <div class="mx-auto max-w-7xl px-4 py-3 sm:px-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-600 text-lg font-extrabold text-white shadow-md shadow-indigo-600/20">
+            🛡️
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-base font-extrabold text-slate-900 dark:text-white sm:text-xl">
+                اختبار أمن تطبيقات الويب التفاعلي
+              </h1>
+              <span class="rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                ITBS 202 • الوحدات 2، 3، 4
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              مطابق بالكامل لملفي <span class="font-mono">Unit 2 Questions.pdf</span> و <span class="font-mono">Q u3+4.pdf</span> مع إجابات نموذجية وشروحات
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="summaryBtn" type="button" class="rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-indigo-700 sm:text-sm">
+            📊 ملخص الأداء
+          </button>
+          <button id="revealAllCaseBtn" type="button" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 sm:text-sm">
+            💡 إظهار/إخفاء حلول الحالات
+          </button>
+          <button id="resetBtn" type="button" class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300 dark:hover:bg-rose-950 sm:text-sm">
+            🔄 إعادة تعيين
+          </button>
+          <button id="themeToggleBtn" type="button" aria-label="تبديل الوضع الليلي والنهاري" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-amber-300 dark:hover:bg-slate-800">
+            <span id="themeIcon">🌙</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- شريط التقدم والإحصائيات الحية -->
+      <div class="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+        <div class="rounded-xl border border-slate-200/80 bg-slate-50/90 px-3 py-2 dark:border-slate-800 dark:bg-slate-900/80">
+          <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">إجمالي المعروض</div>
+          <div id="statShown" class="text-base font-extrabold text-slate-900 dark:text-white">0</div>
+        </div>
+        <div class="rounded-xl border border-slate-200/80 bg-slate-50/90 px-3 py-2 dark:border-slate-800 dark:bg-slate-900/80">
+          <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">تمت الإجابة</div>
+          <div id="statAnswered" class="text-base font-extrabold text-indigo-600 dark:text-indigo-400">0 / 0</div>
+        </div>
+        <div class="rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-3 py-2 dark:border-emerald-900/50 dark:bg-emerald-950/30">
+          <div class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">صحيح / مُتقن</div>
+          <div id="statCorrect" class="text-base font-extrabold text-emerald-700 dark:text-emerald-400">0</div>
+        </div>
+        <div class="rounded-xl border border-rose-200/80 bg-rose-50/70 px-3 py-2 dark:border-rose-900/50 dark:bg-rose-950/30">
+          <div class="text-[11px] font-semibold text-rose-700 dark:text-rose-300">خطأ / يحتاج مراجعة</div>
+          <div id="statWrong" class="text-base font-extrabold text-rose-700 dark:text-rose-400">0</div>
+        </div>
+        <div class="col-span-2 rounded-xl border border-slate-200/80 bg-slate-50/90 px-3 py-2 dark:border-slate-800 dark:bg-slate-900/80 sm:col-span-1">
+          <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">نسبة الدقة</div>
+          <div id="statAccuracy" class="text-base font-extrabold text-slate-900 dark:text-white">0%</div>
+        </div>
+      </div>
+
+      <!-- شريط التقدم البصري -->
+      <div class="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+        <div id="progressBar" class="h-full rounded-full bg-gradient-to-l from-indigo-600 via-indigo-500 to-emerald-500 transition-all duration-300" style="width: 0%"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- المحتوى الرئيسي -->
+  <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+    <!-- بطاقة الفلاتر والبحث -->
+    <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-5">
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <!-- فلاتر الوحدات -->
+        <div>
+          <label class="mb-2 block text-xs font-bold text-slate-500 dark:text-slate-400">تصفية حسب الوحدة الدراسية:</label>
+          <div id="unitFilters" class="flex flex-wrap gap-2">
+            <button data-unit="ALL" type="button" class="unit-btn rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs sm:text-sm">
+              جميع الوحدات (<span id="countAll">0</span>)
+            </button>
+            <button data-unit="U2" type="button" class="unit-btn rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 sm:text-sm">
+              الوحدة 2: Server-Side & Auth
+            </button>
+            <button data-unit="U3" type="button" class="unit-btn rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 sm:text-sm">
+              الوحدة 3: Session & Access Control
+            </button>
+            <button data-unit="U4" type="button" class="unit-btn rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 sm:text-sm">
+              الوحدة 4: Client-Side Controls
+            </button>
+          </div>
+        </div>
+
+        <!-- البحث وحالة الإجابة -->
+        <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:w-96">
+          <div>
+            <label for="statusFilter" class="mb-1 block text-xs font-bold text-slate-500 dark:text-slate-400">حالة السؤال:</label>
+            <select id="statusFilter" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 sm:text-sm">
+              <option value="ALL">الكل</option>
+              <option value="UNANSWERED">غير مجاب بعد</option>
+              <option value="CORRECT">صحيح / مُتقن</option>
+              <option value="WRONG">خطأ / يحتاج مراجعة</option>
+            </select>
+          </div>
+          <div>
+            <label for="searchInput" class="mb-1 block text-xs font-bold text-slate-500 dark:text-slate-400">بحث في الأسئلة:</label>
+            <input id="searchInput" type="text" placeholder="ابحث بكلمة مثل XSS, RBAC, SSO, JWT..." class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 sm:text-sm" />
+          </div>
+        </div>
+      </div>
+
+      <!-- فلاتر نوع السؤال -->
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3.5 dark:border-slate-800">
+        <div id="typeFilters" class="flex flex-wrap gap-2">
+          <button data-type="ALL" type="button" class="type-btn rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white dark:bg-indigo-600">
+            كل الأنواع
+          </button>
+          <button data-type="TF" type="button" class="type-btn rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+            صح / خطأ (True/False)
+          </button>
+          <button data-type="MCQ" type="button" class="type-btn rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+            اختيار من متعدد (MCQ)
+          </button>
+          <button data-type="CASE" type="button" class="type-btn rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+            دراسات حالة (Case Studies)
+          </button>
+        </div>
+
+        <div class="text-xs text-slate-500 dark:text-slate-400">
+          يتم حفظ تقدمك تلقائياً في المتصفح
+        </div>
+      </div>
+    </section>
+
+    <!-- بطاقة ملخص سريع لأهم المفاهيم من الملفين -->
+    <section class="mt-5 rounded-2xl border border-indigo-200/70 bg-gradient-to-br from-indigo-50/80 via-white to-emerald-50/50 p-4 dark:border-indigo-900/50 dark:from-indigo-950/30 dark:via-slate-900 dark:to-emerald-950/20">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm font-extrabold text-indigo-950 dark:text-indigo-200">
+          📌 ملاحظة دراسية سريعة
+        </h2>
+        <span class="text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+          النصوص الإنجليزية مطابقة للملفات لضمان الدقة أثناء المذاكرة والاختبار
+        </span>
+      </div>
+      <p class="mt-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300 sm:text-sm">
+        يشمل هذا الاختبار جميع أسئلة <strong>الوحدة 2</strong> (الضوابط من جانب الخادم والمصادقة والتفويض ودراسات الحالة) و<strong>الوحدة 3</strong> (إدارة الجلسات وضوابط الوصول: RBAC، ABAC، MAC، DAC، مبدأ أقل صلاحية، الرفض الافتراضي) و<strong>الوحدة 4</strong> (الضوابط من جانب العميل: التحقق من المدخلات، القوائم المسموحة، التطبيع، OAuth 2.0، JWT، CSP، SRI، ومخاطر التخزين والـ DOM).
+      </p>
+    </section>
+
+    <!-- حاوية عرض الأسئلة -->
+    <section id="questionsContainer" class="mt-6 space-y-5"></section>
+
+    <!-- حالة عدم وجود نتائج -->
+    <div id="emptyState" class="mt-8 hidden rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-slate-700 dark:bg-slate-900">
+      <div class="text-3xl">🔍</div>
+      <h3 class="mt-2 text-base font-bold text-slate-800 dark:text-white">لا توجد أسئلة مطابقة للفلاتر الحالية</h3>
+      <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">جرّب تغيير الوحدة أو نوع السؤال أو مسح عبارة البحث.</p>
+      <button id="clearFiltersBtn" type="button" class="mt-4 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 sm:text-sm">
+        عرض جميع الأسئلة
+      </button>
+    </div>
+  </main>
+
+  <footer class="mt-12 border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400">
+    اختبار تفاعلي لمقرر أمن تطبيقات الويب (ITBS 202) — يغطي الوحدات 2 و 3 و 4 بالكامل.
+  </footer>
+
+  <script>
+    /**
+     * بنك الأسئلة الكامل المستخرج من:
+     * 1) Unit 2 Questions.pdf
+     * 2) Q u3+4.pdf (Lecture 3: Session Management & Access Controls + Lecture 4: Client-Side Controls)
+     */
+    const QUESTIONS = [
+      // =========================================================================
+      // UNIT 2: SERVER-SIDE CONTROLS & AUTHENTICATION
+      // =========================================================================
+      // 1. True/False (10 questions)
+      {
+        id: 'U2-TF-1',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'True / False Questions (1–10)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'متنوع',
+        prompt: 'Server-side validation is more secure than client-side validation.',
+        promptAr: 'التحقق من جانب الخادم أكثر أماناً من التحقق من جانب العميل.',
+        correctAnswer: true,
+        answerText: 'True',
+        explanationAr: 'صحيح؛ لأن المستخدم أو المهاجم يمكنه تجاوز أو تعطيل أو تعديل التحقق الذي يتم في المتصفح (Client-side)، بينما يظل التحقق في الخادم محمياً وتحت سيطرة التطبيق.'
+      },
+      {
+        id: 'U2-TF-2',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'True / False Questions (1–10)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'متنوع',
+        prompt: 'Authentication and authorization are the same process in web application security.',
+        promptAr: 'المصادقة (Authentication) والتفويض (Authorization) هما العملية نفسها في أمن تطبيقات الويب.',
+        correctAnswer: false,
+        answerText: 'False',
+        explanationAr: 'خطأ؛ المصادقة تتحقق من هوية المستخدم ("من أنت؟")، بينما التفويض يحدد الصلاحيات والموارد المسموح للمستخدم بالوصول إليها ("ما المسموح لك فعله؟").'
+      },
+      {
+        id: 'U2-TF-3',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'True / False Questions (1–10)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'متنوع',
+        prompt: 'Input validation helps prevent SQL injection and cross-site scripting (XSS) attacks.',
+        promptAr: 'التحقق من المدخلات يساعد في منع هجمات حقن SQL والبرمجة النصية عبر المواقع (XSS).',
+        correctAnswer: true,
+        answerText: 'True',
+        explanationAr: 'صحيح؛ التحقق من المدخلات وتنظيفها يمنع مرور المدخلات الخبيثة أو الأوامر غير المتوقعة إلى قواعد البيانات أو سياق المتصفح.'
+      },
+      {
+        id: 'U2-TF-4',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'True / False Questions (1–10)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'متنوع',
+        prompt: 'Session management is not important for web application security.',
+        promptAr: 'إدارة الجلسات (Session management) ليست مهمة لأمن تطبيقات الويب.',
+        correctAnswer: false,
+        answerText: 'False',
+        explanationAr: 'خطأ؛ إدارة الجلسات بالغة الأهمية لحماية هوية الجلسة ومنع هجمات اختطاف الجلسات (Session Hijacking) وتثبيت الجلسات (Session Fixation).'
+      },
+      {
+        id: 'U2-TF-5',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'True / False Questions (1–10)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'متنوع',
+        prompt: 'Proper error handling can help prevent exposure of sensitive server information.',
+        promptAr: 'المعالجة السليمة للأخطاء يمكن أن تساعد في منع كشف معلومات الخادم الحساسة.',
+        correctAnswer: true,
+        answerText: 'True',
+        explanationAr: 'صحيح؛ عرض رسائل خطأ عامة للمستخدم وتسجيل التفاصيل الدقيقة في سجلات الخادم فقط يمنع تسريب مسارات الملفات أو بنية قاعدة البيانات للمهاجمين.'
+      },
+      {
+        id: 'U2-TF-6',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'True / False Questions (1–10)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'متنوع',
+        prompt: 'Data protection includes encrypting sensitive data both in transit and at rest.',
+        promptAr: 'حماية البيانات تشمل تشفير البيانات الحساسة أثناء النقل (in transit) وأثناء التخزين (at rest).',
+        correctAnswer: true,
+        answerText: 'True',
+        explanationAr: 'صحيح؛ يجب حماية البيانات الحساسة عبر تشفيرها أثناء النقل (مثل HTTPS/TLS) وأثناء حفظها في قواعد البيانات أو وسائط التخزين.'
+      },
+      {
+        id: 'U2-TF-7',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'True / False Questions (1–10)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'متنوع',
+        prompt: 'Logging and monitoring are unnecessary for detecting security incidents.',
+        promptAr: 'التسجيل والمراقبة (Logging and monitoring) غير ضرورية لاكتشاف الحوادث الأمنية.',
+        correctAnswer: false,
+        answerText: 'False',
+        explanationAr: 'خطأ؛ التسجيل والمراقبة ضروريان لاكتشاف الأنشطة المشبوهة والحوادث الأمنية والاستجابة لها وتحليلها.'
+      },
+      {
+        id: 'U2-TF-8',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'True / False Questions (1–10)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'متنوع',
+        prompt: 'Using two passwords is considered two-factor authentication.',
+        promptAr: 'استخدام كلمتي مرور يُعد مصادقة ثنائية العوامل (Two-factor authentication).',
+        correctAnswer: false,
+        answerText: 'False',
+        explanationAr: 'خطأ؛ كلمتا المرور تنتميان إلى الفئة نفسها ("شيء تعرفه" - Something known)، بينما تتطلب المصادقة الثنائية عاملين من فئتين مختلفتين.'
+      },
+      {
+        id: 'U2-TF-9',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'True / False Questions (1–10)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'متنوع',
+        prompt: 'Basic access authentication is recommended for secure web applications.',
+        promptAr: 'يُنصح باستخدام مصادقة الوصول الأساسية (Basic access authentication) لتطبيقات الويب الآمنة.',
+        correctAnswer: false,
+        answerText: 'False',
+        explanationAr: 'خطأ؛ Basic authentication ترسل البيانات بترميز Base64 غير المشفر ويمكن اعتراضها وتخزينها مؤقتاً في المتصفح، لذا لا يُنصح بها كآلية موثوقة وحدها.'
+      },
+      {
+        id: 'U2-TF-10',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'True / False Questions (1–10)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'متنوع',
+        prompt: 'Single sign-on (SSO) allows users to access multiple systems with one login.',
+        promptAr: 'الدخول الموحد (SSO) يتيح للمستخدمين الوصول إلى عدة أنظمة بتسجيل دخول واحد.',
+        correctAnswer: true,
+        answerText: 'True',
+        explanationAr: 'صحيح؛ يوفّر SSO تجربة دخول واحدة عبر تطبيقات أو خدمات متعددة مرتبطة بهوية موحدة.'
+      },
+
+      // 2. Multiple Choice Questions - MCQs (10 questions)
+      {
+        id: 'U2-MCQ-1',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Multiple Choice Questions (1–10)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'متنوع',
+        prompt: 'Which of the following is NOT a category of verification for authentication?',
+        promptAr: 'أي مما يلي ليس من فئات التحقق في المصادقة؟',
+        options: [
+          { key: 'A', label: 'A) Something known' },
+          { key: 'B', label: 'B) Something possessed' },
+          { key: 'C', label: 'C) Something inherent' },
+          { key: 'D', label: 'D) Something borrowed' }
+        ],
+        correctAnswer: 'D',
+        answerText: 'D) Something borrowed',
+        explanationAr: 'فئات عوامل المصادقة الثلاث هي: شيء تعرفه (Something known)، شيء تملكه (Something possessed)، وشيء يميزك حيوياً (Something inherent).'
+      },
+      {
+        id: 'U2-MCQ-2',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Multiple Choice Questions (1–10)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'متنوع',
+        prompt: 'What is the first step in the authentication process?',
+        promptAr: 'ما هي الخطوة الأولى في عملية المصادقة؟',
+        options: [
+          { key: 'A', label: 'A) Confirmation' },
+          { key: 'B', label: 'B) Authorization' },
+          { key: 'C', label: 'C) Identification' },
+          { key: 'D', label: 'D) Encryption' }
+        ],
+        correctAnswer: 'C',
+        answerText: 'C) Identification',
+        explanationAr: 'تبدأ العملية بتحديد الهوية (Identification) مثل إدخال اسم المستخدم، ثم التحقق من صحة هذه الهوية.'
+      },
+      {
+        id: 'U2-MCQ-3',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Multiple Choice Questions (1–10)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'متنوع',
+        prompt: 'Which method is NOT recommended for web application authentication?',
+        promptAr: 'أي طريقة لا يُنصح بها لمصادقة تطبيقات الويب؟',
+        options: [
+          { key: 'A', label: 'A) Basic access authentication' },
+          { key: 'B', label: 'B) Single sign-on' },
+          { key: 'C', label: 'C) Two-factor authentication' },
+          { key: 'D', label: 'D) Password-based authentication' }
+        ],
+        correctAnswer: 'A',
+        answerText: 'A) Basic access authentication',
+        explanationAr: 'مصادقة Basic access authentication غير موصى بها مقارنة بالأساليب الحديثة المحمية بـ HTTPS والمصادقة متعددة العوامل.'
+      },
+      {
+        id: 'U2-MCQ-4',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Multiple Choice Questions (1–10)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'متنوع',
+        prompt: 'What does session management help prevent?',
+        promptAr: 'ما الذي تساعد إدارة الجلسات في منعه؟',
+        options: [
+          { key: 'A', label: 'A) SQL injection' },
+          { key: 'B', label: 'B) Session hijacking' },
+          { key: 'C', label: 'C) Data encryption' },
+          { key: 'D', label: 'D) Logging' }
+        ],
+        correctAnswer: 'B',
+        answerText: 'B) Session hijacking',
+        explanationAr: 'إدارة الجلسات الآمنة تمنع اختطاف الجلسات (Session hijacking) عبر استخدام معرفات آمنة وتحديد مدة الصلاحية وتجديد الرموز.'
+      },
+      {
+        id: 'U2-MCQ-5',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Multiple Choice Questions (1–10)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'متنوع',
+        prompt: 'Which of the following is an example of "something possessed" in authentication?',
+        promptAr: 'أي مما يلي مثال على "شيء تملكه" (Something possessed) في المصادقة؟',
+        options: [
+          { key: 'A', label: 'A) Password' },
+          { key: 'B', label: 'B) Fingerprint' },
+          { key: 'C', label: 'C) Passport' },
+          { key: 'D', label: 'D) Voice' }
+        ],
+        correctAnswer: 'C',
+        answerText: 'C) Passport',
+        explanationAr: 'الجواز أو البطاقة الذكية أو الهاتف/الرمز المادي يمثل شيئاً يملكه المستخدم (Something possessed).'
+      },
+      {
+        id: 'U2-MCQ-6',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Multiple Choice Questions (1–10)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'متنوع',
+        prompt: 'What is the main weakness of Basic access authentication?',
+        promptAr: 'ما هو الضعف الرئيسي في مصادقة الوصول الأساسية (Basic access authentication)؟',
+        options: [
+          { key: 'A', label: 'A) Uses biometrics' },
+          { key: 'B', label: 'B) Credentials are sent in plaintext' },
+          { key: 'C', label: 'C) Requires two factors' },
+          { key: 'D', label: 'D) Uses encryption' }
+        ],
+        correctAnswer: 'B',
+        answerText: 'B) Credentials are sent in plaintext',
+        explanationAr: 'بيانات الاعتماد تُرسل بترميز Base64 دون تشفير فعلي (عملياً كنص مكشوف قابل لفك الترميز بسهولة) إذا لم تُحمَ بـ HTTPS.'
+      },
+      {
+        id: 'U2-MCQ-7',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Multiple Choice Questions (1–10)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'متنوع',
+        prompt: 'Which authentication method uses a nonce value to prevent replay attacks?',
+        promptAr: 'أي طريقة مصادقة تستخدم قيمة Nonce لمنع هجمات إعادة الإرسال (Replay attacks)؟',
+        options: [
+          { key: 'A', label: 'A) Basic access authentication' },
+          { key: 'B', label: 'B) Digest access authentication' },
+          { key: 'C', label: 'C) Single sign-on' },
+          { key: 'D', label: 'D) Password-based authentication' }
+        ],
+        correctAnswer: 'B',
+        answerText: 'B) Digest access authentication',
+        explanationAr: 'تستخدم Digest access authentication قيمة عشوائية تُستخدم لمرة واحدة (nonce) للحد من هجمات إعادة الإرسال.'
+      },
+      {
+        id: 'U2-MCQ-8',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Multiple Choice Questions (1–10)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'متنوع',
+        prompt: 'What is the primary purpose of access control?',
+        promptAr: 'ما هو الغرض الأساسي من ضوابط الوصول (Access control)؟',
+        options: [
+          { key: 'A', label: 'A) Encrypt data' },
+          { key: 'B', label: 'B) Restrict access to sensitive data' },
+          { key: 'C', label: 'C) Handle errors' },
+          { key: 'D', label: 'D) Log user activities' }
+        ],
+        correctAnswer: 'B',
+        answerText: 'B) Restrict access to sensitive data',
+        explanationAr: 'تهدف ضوابط الوصول إلى تقييد الوصول إلى البيانات والوظائف الحساسة وفق الصلاحيات المقررة.'
+      },
+      {
+        id: 'U2-MCQ-9',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Multiple Choice Questions (1–10)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'متنوع',
+        prompt: 'Which of the following is rarely used for web application authentication?',
+        promptAr: 'أي مما يلي نادراً ما يُستخدم في مصادقة تطبيقات الويب؟',
+        options: [
+          { key: 'A', label: 'A) Passwords' },
+          { key: 'B', label: 'B) Biometrics' },
+          { key: 'C', label: 'C) Security tokens' },
+          { key: 'D', label: 'D) Usernames' }
+        ],
+        correctAnswer: 'B',
+        answerText: 'B) Biometrics',
+        explanationAr: 'المصادقة الحيوية (Biometrics) نادرة نسبياً في تطبيقات الويب التقليدية مقارنة بأسماء المستخدمين وكلمات المرور والرموز.'
+      },
+      {
+        id: 'U2-MCQ-10',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Multiple Choice Questions (1–10)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'متنوع',
+        prompt: 'Single sign-on (SSO) is most commonly found in:',
+        promptAr: 'يُوجد الدخول الموحد (SSO) بشكل أكثر شيوعاً في:',
+        options: [
+          { key: 'A', label: 'A) Public websites' },
+          { key: 'B', label: 'B) Corporate intranets' },
+          { key: 'C', label: 'C) Mobile apps' },
+          { key: 'D', label: 'D) Social media platforms' }
+        ],
+        correctAnswer: 'B',
+        answerText: 'B) Corporate intranets',
+        explanationAr: 'ينتشر SSO بشكل واسع في الشبكات الداخلية للمؤسسات (Corporate intranets) والمنصات المؤسسية متعددة الأنظمة.'
+      },
+
+      // 3. Easy Questions (5 questions)
+      {
+        id: 'U2-EZ-1',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Easy Questions (1–5)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'سهل',
+        prompt: 'True or False: Server-side validation is more secure than client-side validation.',
+        promptAr: 'صح أم خطأ: التحقق من جانب الخادم أكثر أماناً من التحقق من جانب العميل.',
+        correctAnswer: true,
+        answerText: 'True (Server-side validation is more secure)',
+        explanationAr: 'صحيح؛ التحقق من جانب الخادم أكثر أماناً لأنه لا يمكن للمستخدم تجاوزه أو تعطيله في المتصفح.'
+      },
+      {
+        id: 'U2-EZ-2',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Easy Questions (1–5)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'سهل',
+        prompt: 'Which of the following is a server-side control? (A) Input validation (B) Changing browser settings (C) Using bookmarks (D) Disabling cookies',
+        promptAr: 'أي مما يلي يُعد من ضوابط الجانب الخادم (Server-side control)؟',
+        options: [
+          { key: 'A', label: 'A) Input validation' },
+          { key: 'B', label: 'B) Changing browser settings' },
+          { key: 'C', label: 'C) Using bookmarks' },
+          { key: 'D', label: 'D) Disabling cookies' }
+        ],
+        correctAnswer: 'A',
+        answerText: 'A (Input validation)',
+        explanationAr: 'التحقق من المدخلات على الخادم (Input validation) هو ضابط أمني من جانب الخادم، بينما الخيارات الأخرى سلوكيات أو إعدادات متصفح.'
+      },
+      {
+        id: 'U2-EZ-3',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Easy Questions (1–5)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'سهل',
+        prompt: 'What is the first step in the authentication process? (A) Authorization (B) Identification (C) Encryption (D) Logging',
+        promptAr: 'ما هي الخطوة الأولى في عملية المصادقة؟',
+        options: [
+          { key: 'A', label: 'A) Authorization' },
+          { key: 'B', label: 'B) Identification' },
+          { key: 'C', label: 'C) Encryption' },
+          { key: 'D', label: 'D) Logging' }
+        ],
+        correctAnswer: 'B',
+        answerText: 'B (Identification)',
+        explanationAr: 'تحديد الهوية (Identification) هو الخطوة الأولى قبل التحقق من صحة الهوية ومنح الصلاحيات.'
+      },
+      {
+        id: 'U2-EZ-4',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Easy Questions (1–5)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'سهل',
+        prompt: 'True or False: Usernames and passwords are the most common method for web application authentication.',
+        promptAr: 'صح أم خطأ: أسماء المستخدمين وكلمات المرور هي الطريقة الأكثر شيوعاً لمصادقة تطبيقات الويب.',
+        correctAnswer: true,
+        answerText: 'True (Usernames and passwords are the most common method)',
+        explanationAr: 'صحيح؛ تُعد أسماء المستخدمين وكلمات المرور الآلية الأكثر انتشاراً في مصادقة تطبيقات الويب.'
+      },
+      {
+        id: 'U2-EZ-5',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Easy Questions (1–5)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'سهل',
+        prompt: 'Which of the following is NOT a category of verification for authentication? (A) Something known (B) Something possessed (C) Something inherent (D) Something borrowed',
+        promptAr: 'أي مما يلي ليس من فئات التحقق في المصادقة؟',
+        options: [
+          { key: 'A', label: 'A) Something known' },
+          { key: 'B', label: 'B) Something possessed' },
+          { key: 'C', label: 'C) Something inherent' },
+          { key: 'D', label: 'D) Something borrowed' }
+        ],
+        correctAnswer: 'D',
+        answerText: 'D (Something borrowed)',
+        explanationAr: '"شيء مستعار" (Something borrowed) ليس من فئات عوامل المصادقة المعتمدة.'
+      },
+
+      // 4. Medium Questions (5 questions)
+      {
+        id: 'U2-MD-1',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Medium Questions (1–5)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'متوسط',
+        prompt: 'True or False: The use of two passwords is considered two-factor authentication.',
+        promptAr: 'صح أم خطأ: استخدام كلمتي مرور يُعد مصادقة ثنائية العوامل.',
+        correctAnswer: false,
+        answerText: 'False (Two passwords are not two-factor authentication)',
+        explanationAr: 'خطأ؛ كلمتا المرور هما عاملان من الفئة نفسها (Something known) ولا يمثلان مصادقة ثنائية حقيقية.'
+      },
+      {
+        id: 'U2-MD-2',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Medium Questions (1–5)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'متوسط',
+        prompt: 'What is the main weakness of Basic access authentication? (A) Uses biometrics (B) Credentials are sent in plaintext (C) Requires two factors (D) Uses encryption',
+        promptAr: 'ما هو الضعف الرئيسي في مصادقة الوصول الأساسية؟',
+        options: [
+          { key: 'A', label: 'A) Uses biometrics' },
+          { key: 'B', label: 'B) Credentials are sent in plaintext' },
+          { key: 'C', label: 'C) Requires two factors' },
+          { key: 'D', label: 'D) Uses encryption' }
+        ],
+        correctAnswer: 'B',
+        answerText: 'B (Credentials are sent in plaintext)',
+        explanationAr: 'إرسال بيانات الاعتماد بترميز غير مشفر يجعلها عرضة للاعتراض وقراءة محتواها بسهولة.'
+      },
+      {
+        id: 'U2-MD-3',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Medium Questions (1–5)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'متوسط',
+        prompt: 'Which server-side control helps prevent session hijacking? (A) Input validation (B) Session management (C) Error handling (D) Logging',
+        promptAr: 'أي ضابط من جانب الخادم يساعد في منع اختطاف الجلسات (Session hijacking)؟',
+        options: [
+          { key: 'A', label: 'A) Input validation' },
+          { key: 'B', label: 'B) Session management' },
+          { key: 'C', label: 'C) Error handling' },
+          { key: 'D', label: 'D) Logging' }
+        ],
+        correctAnswer: 'B',
+        answerText: 'B (Session management)',
+        explanationAr: 'إدارة الجلسات (Session management) تتولى إنشاء معرفات جلسات آمنة وتحديد مهلة انتهاء الجلسة ومنع اختطافها.'
+      },
+      {
+        id: 'U2-MD-4',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Medium Questions (1–5)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'متوسط',
+        prompt: 'True or False: Digest access authentication uses a nonce value to help prevent replay attacks.',
+        promptAr: 'صح أم خطأ: مصادقة Digest تستخدم قيمة Nonce للمساعدة في منع هجمات إعادة الإرسال.',
+        correctAnswer: true,
+        answerText: 'True (Digest access authentication uses a nonce)',
+        explanationAr: 'صحيح؛ يعتمد Digest على قيمة nonce لتقليل احتمالية نجاح هجمات إعادة الإرسال (Replay attacks).'
+      },
+      {
+        id: 'U2-MD-5',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Medium Questions (1–5)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'متوسط',
+        prompt: 'Which authentication method is most commonly found in corporate intranets? (A) Basic access authentication (B) Single sign-on (C) Password-based authentication (D) Biometrics',
+        promptAr: 'أي طريقة مصادقة توجد غالباً في الشبكات الداخلية للمؤسسات (Corporate intranets)؟',
+        options: [
+          { key: 'A', label: 'A) Basic access authentication' },
+          { key: 'B', label: 'B) Single sign-on' },
+          { key: 'C', label: 'C) Password-based authentication' },
+          { key: 'D', label: 'D) Biometrics' }
+        ],
+        correctAnswer: 'B',
+        answerText: 'B (Single sign-on)',
+        explanationAr: 'الدخول الموحد (SSO) شائع جداً في بيئات المؤسسات والشبكات الداخلية للوصول إلى عدة أنظمة بتسجيل دخول واحد.'
+      },
+
+      // 5. Hard Questions (5 questions)
+      {
+        id: 'U2-HD-1',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Hard Questions (1–5)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'صعب',
+        prompt: 'True or False: Using multiple factors from the same verification category increases the security level to multi-factor authentication.',
+        promptAr: 'صح أم خطأ: استخدام عدة عوامل من الفئة نفسها يرفع مستوى الأمان إلى مصادقة متعددة العوامل (MFA).',
+        correctAnswer: false,
+        answerText: 'False (Multiple factors from the same category do not count as multi-factor)',
+        explanationAr: 'خطأ؛ المصادقة متعددة العوامل تتطلب عوامل من فئات مختلفة لضمان استقلال الأمان؛ فلو أخذنا كلمتي مرور فهما من الفئة نفسها.'
+      },
+      {
+        id: 'U2-HD-2',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Hard Questions (1–5)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'صعب',
+        prompt: 'Which of the following is a risk associated with Basic access authentication? (A) Credentials are encrypted with strong algorithms (B) Credentials are cached by the browser (C) Credentials are never exposed (D) It uses two-factor authentication',
+        promptAr: 'أي مما يلي يُعد من مخاطر مصادقة الوصول الأساسية (Basic access authentication)؟',
+        options: [
+          { key: 'A', label: 'A) Credentials are encrypted with strong algorithms' },
+          { key: 'B', label: 'B) Credentials are cached by the browser' },
+          { key: 'C', label: 'C) Credentials are never exposed' },
+          { key: 'D', label: 'D) It uses two-factor authentication' }
+        ],
+        correctAnswer: 'B',
+        answerText: 'B (Credentials are cached by the browser)',
+        explanationAr: 'من مخاطر Basic authentication أن بيانات الاعتماد قد تُخزّن مؤقتاً في المتصفح وتُرسل دون تشفير قوي.'
+      },
+      {
+        id: 'U2-HD-3',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Hard Questions (1–5)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'صعب',
+        prompt: 'What is the primary purpose of access control in web applications? (A) Encrypt data (B) Restrict access to sensitive data and functionalities (C) Handle errors (D) Log user activities',
+        promptAr: 'ما هو الغرض الأساسي من ضوابط الوصول في تطبيقات الويب؟',
+        options: [
+          { key: 'A', label: 'A) Encrypt data' },
+          { key: 'B', label: 'B) Restrict access to sensitive data and functionalities' },
+          { key: 'C', label: 'C) Handle errors' },
+          { key: 'D', label: 'D) Log user activities' }
+        ],
+        correctAnswer: 'B',
+        answerText: 'B (Restrict access to sensitive data and functionalities)',
+        explanationAr: 'تقييد الوصول إلى البيانات والوظائف الحساسة بناءً على الهوية والصلاحيات هو الهدف الأساسي لضوابط الوصول.'
+      },
+      {
+        id: 'U2-HD-4',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Hard Questions (1–5)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'صعب',
+        prompt: 'Which of the following statements about Digest access authentication is correct? (A) It is completely secure (B) It is vulnerable to man-in-the-middle attacks (C) It does not use hashing (D) It is recommended for all web applications',
+        promptAr: 'أي العبارات التالية حول مصادقة Digest صحيحة؟',
+        options: [
+          { key: 'A', label: 'A) It is completely secure' },
+          { key: 'B', label: 'B) It is vulnerable to man-in-the-middle attacks' },
+          { key: 'C', label: 'C) It does not use hashing' },
+          { key: 'D', label: 'D) It is recommended for all web applications' }
+        ],
+        correctAnswer: 'B',
+        answerText: 'B (Digest access authentication is vulnerable to man-in-the-middle attacks)',
+        explanationAr: 'مصادقة Digest تظل عرضة لهجمات الرجل في المنتصف (Man-in-the-middle) أو هجمات خفض المستوى، لذا يُوصى باستخدام HTTPS وبروتوكولات أقوى.'
+      },
+      {
+        id: 'U2-HD-5',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Hard Questions (1–5)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'صعب',
+        prompt: 'True or False: The use of biometrics is common in web application authentication.',
+        promptAr: 'صح أم خطأ: استخدام القياسات الحيوية (Biometrics) شائع في مصادقة تطبيقات الويب.',
+        correctAnswer: false,
+        answerText: 'False (Biometrics are almost unheard of in web application authentication)',
+        explanationAr: 'خطأ؛ القياسات الحيوية نادرة جداً في مصادقة تطبيقات الويب بسبب تحديات الدعم والخصوصية والتنفيذ.'
+      },
+
+      // 6. Additional Multiple Choice (5 questions - Page 4)
+      {
+        id: 'U2-MC2-1',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Additional Multiple Choice (1–5)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'متنوع',
+        prompt: 'Which of the following is NOT a key server-side control?',
+        promptAr: 'أي مما يلي ليس من ضوابط الجانب الخادم الرئيسية؟',
+        options: [
+          { key: 'A', label: 'A) Authentication and Authorization' },
+          { key: 'B', label: 'B) Input Validation' },
+          { key: 'C', label: 'C) Changing browser settings' },
+          { key: 'D', label: 'D) Session Management' }
+        ],
+        correctAnswer: 'C',
+        answerText: 'C) Changing browser settings',
+        explanationAr: 'تغيير إعدادات المتصفح يتم على جهة العميل وليس من ضوابط الجانب الخادم الأساسية.'
+      },
+      {
+        id: 'U2-MC2-2',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Additional Multiple Choice (1–5)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'متنوع',
+        prompt: 'What is the main purpose of input validation on the server side?',
+        promptAr: 'ما هو الغرض الرئيسي من التحقق من المدخلات على جانب الخادم؟',
+        options: [
+          { key: 'A', label: 'A) To speed up the application' },
+          { key: 'B', label: 'B) To prevent injection attacks like SQL injection and XSS' },
+          { key: 'C', label: 'C) To improve user experience' },
+          { key: 'D', label: 'D) To reduce server load' }
+        ],
+        correctAnswer: 'B',
+        answerText: 'B) To prevent injection attacks like SQL injection and XSS',
+        explanationAr: 'التحقق من المدخلات على الخادم يمنع هجمات الحقن مثل SQL injection و XSS.'
+      },
+      {
+        id: 'U2-MC2-3',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Additional Multiple Choice (1–5)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'متنوع',
+        prompt: 'Which server-side control restricts access to sensitive data and functionalities?',
+        promptAr: 'أي ضابط من جانب الخادم يقيّد الوصول إلى البيانات والوظائف الحساسة؟',
+        options: [
+          { key: 'A', label: 'A) Access Control' },
+          { key: 'B', label: 'B) Error Handling' },
+          { key: 'C', label: 'C) Logging' },
+          { key: 'D', label: 'D) Data Encryption' }
+        ],
+        correctAnswer: 'A',
+        answerText: 'A) Access Control',
+        explanationAr: 'ضوابط الوصول (Access Control) تتحكم في من يحق له الوصول إلى البيانات والوظائف الحساسة.'
+      },
+      {
+        id: 'U2-MC2-4',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Additional Multiple Choice (1–5)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'متنوع',
+        prompt: 'What is a risk of insecure server configuration?',
+        promptAr: 'ما هو خطر الإعدادات غير الآمنة للخادم (Insecure server configuration)؟',
+        options: [
+          { key: 'A', label: 'A) Increased application speed' },
+          { key: 'B', label: 'B) Exploitation of known vulnerabilities' },
+          { key: 'C', label: 'C) Better user authentication' },
+          { key: 'D', label: 'D) Improved logging' }
+        ],
+        correctAnswer: 'B',
+        answerText: 'B) Exploitation of known vulnerabilities',
+        explanationAr: 'الإعدادات غير الآمنة أو الافتراضية الضعيفة للخادم قد تؤدي إلى استغلال الثغرات المعروفة.'
+      },
+      {
+        id: 'U2-MC2-5',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Additional Multiple Choice (1–5)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'متنوع',
+        prompt: 'Which of the following is a benefit of server-side logging and monitoring?',
+        promptAr: 'أي مما يلي يُعد من فوائد التسجيل والمراقبة من جانب الخادم؟',
+        options: [
+          { key: 'A', label: 'A) Prevents all attacks automatically' },
+          { key: 'B', label: 'B) Detects suspicious behavior and security incidents' },
+          { key: 'C', label: 'C) Encrypts user data' },
+          { key: 'D', label: 'D) Handles user sessions' }
+        ],
+        correctAnswer: 'B',
+        answerText: 'B) Detects suspicious behavior and security incidents',
+        explanationAr: 'يساعد التسجيل والمراقبة في اكتشاف السلوكيات المشبوهة والحوادث الأمنية في وقت مبكر.'
+      },
+
+      // 7. Server-Side Controls Quiz (5 questions - Pages 8-9)
+      {
+        id: 'U2-SSQ-1',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Server-Side Controls Quiz (1–5)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'متنوع',
+        prompt: 'What server-side control was missing when a web application allowed script injection through user comments, and how could this vulnerability have been prevented?',
+        promptAr: 'ما الضابط الأمني المفقود على الخادم عندما سمح تطبيق بحقن سكربت عبر تعليقات المستخدمين، وكيف يمكن منعه؟',
+        options: [
+          { key: 'A', label: 'A) Client-side validation; by using HTTPS' },
+          { key: 'B', label: 'B) Server-side input validation; by validating and sanitizing user input on the server' },
+          { key: 'C', label: 'C) Session management; by enforcing session timeouts' },
+          { key: 'D', label: 'D) Logging; by monitoring user activity' }
+        ],
+        correctAnswer: 'B',
+        answerText: 'B) Server-side input validation; by validating and sanitizing user input on the server',
+        explanationAr: 'التحقق من المدخلات وتنظيفها على الخادم يمنع تنفيذ الأكواد الخبيثة حتى لو تم تجاوز التحقق في المتصفح.'
+      },
+      {
+        id: 'U2-SSQ-2',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Server-Side Controls Quiz (1–5)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'متنوع',
+        prompt: 'Which authentication improvement could have reduced the risk when a password is compromised, and why?',
+        promptAr: 'أي تحسين للمصادقة يقلل المخاطر عند اختراق كلمة المرور، ولماذا؟',
+        options: [
+          { key: 'A', label: 'A) Using longer passwords; because they are harder to guess' },
+          { key: 'B', label: 'B) Two-factor authentication; because it requires a second factor beyond just a password' },
+          { key: 'C', label: 'C) Disabling user accounts; because it prevents access' },
+          { key: 'D', label: 'D) Using only biometrics; because they are unique' }
+        ],
+        correctAnswer: 'B',
+        answerText: 'B) Two-factor authentication; because it requires a second factor beyond just a password',
+        explanationAr: 'المصادقة الثنائية تتطلب عاملاً إضافياً بخلاف كلمة المرور، مما يصعّب الوصول غير المصرح به حتى مع تسرب كلمة المرور.'
+      },
+      {
+        id: 'U2-SSQ-3',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Server-Side Controls Quiz (1–5)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'متنوع',
+        prompt: 'What server-side control should be implemented to prevent unauthorized access when a user forgets to log out of a banking website, and how does it work?',
+        promptAr: 'ما الضابط على الخادم لمنع الوصول غير المصرح به عند نسيان تسجيل الخروج من موقع بنكي، وكيف يعمل؟',
+        options: [
+          { key: 'A', label: 'A) Input validation; by checking user input' },
+          { key: 'B', label: 'B) Session management; by automatically logging out users after inactivity' },
+          { key: 'C', label: 'C) Error handling; by hiding error messages' },
+          { key: 'D', label: 'D) Data encryption; by encrypting user data' }
+        ],
+        correctAnswer: 'B',
+        answerText: 'B) Session management; by automatically logging out users after inactivity',
+        explanationAr: 'إدارة الجلسات تقوم بإنهاء الجلسة تلقائياً بعد فترة من عدم النشاط لحماية الحساب على الأجهزة المشتركة.'
+      },
+      {
+        id: 'U2-SSQ-4',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Server-Side Controls Quiz (1–5)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'متنوع',
+        prompt: 'What is the risk of displaying detailed error messages with server paths and database information, and what server-side control should be applied?',
+        promptAr: 'ما خطر عرض رسائل خطأ تفصيلية تتضمن مسارات الخادم وبيانات قاعدة البيانات، وما الضابط المطلوب؟',
+        options: [
+          { key: 'A', label: 'A) No risk; detailed errors help users' },
+          { key: 'B', label: 'B) Risk of exposing sensitive information; use generic error messages and log details server-side only' },
+          { key: 'C', label: 'C) Risk of slow performance; optimize error handling' },
+          { key: 'D', label: 'D) Risk of session hijacking; use session management' }
+        ],
+        correctAnswer: 'B',
+        answerText: 'B) Risk of exposing sensitive information; use generic error messages and log details server-side only',
+        explanationAr: 'الخطر هو كشف معلومات حساسة؛ والحل هو عرض رسالة عامة للمستخدم وحفظ التفاصيل في سجلات الخادم فقط.'
+      },
+      {
+        id: 'U2-SSQ-5',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Server-Side Controls Quiz (1–5)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'متنوع',
+        prompt: 'What additional server-side controls can be used to mitigate the risk of a single compromised credential granting access to all systems in an SSO environment?',
+        promptAr: 'ما الضوابط الإضافية لتقليل خطر اختراق بيانات اعتماد واحدة في بيئة SSO؟',
+        options: [
+          { key: 'A', label: 'A) Use multi-factor authentication, monitor for suspicious activity, and enforce strong password policies' },
+          { key: 'B', label: 'B) Only allow one login per user' },
+          { key: 'C', label: 'C) Disable SSO entirely' },
+          { key: 'D', label: 'D) Use only client-side validation' }
+        ],
+        correctAnswer: 'A',
+        answerText: 'A) Use multi-factor authentication, monitor for suspicious activity, and enforce strong password policies',
+        explanationAr: 'تفعيل MFA ومراقبة الأنشطة المشبوهة وفرض سياسات كلمات مرور قوية يقلل من أثر تسرب بيانات اعتماد واحدة.'
+      },
+
+      // 8. Case Studies (10 case studies - Pages 5-7)
+      {
+        id: 'U2-CS-1',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Case Studies (1–10)',
+        type: 'CASE',
+        typeLabel: 'دراسة حالة',
+        difficulty: 'تطبيقي',
+        prompt: 'Case Study: Input Validation Failure. A web application allows users to submit comments. The developer only uses client-side validation. An attacker manages to inject a script that executes in other users\' browsers. • What server-side control was missing, and how could this vulnerability have been prevented?',
+        promptAr: 'دراسة حالة: فشل التحقق من المدخلات. يسمح تطبيق ويب بإرسال التعليقات ويعتمد المطور على التحقق من جانب العميل فقط، فتمكن مهاجم من حقن سكربت يُنفّذ في متصفحات المستخدمين الآخرين. ما الضابط المفقود على الخادم وكيف يُمنع؟',
+        modelAnswerEn: 'Missing Control: Server-side input validation was missing. Prevention: Implementing server-side validation and sanitization of user input would prevent script injection (such as XSS), even if client-side validation is bypassed.',
+        modelAnswerAr: 'الضابط المفقود: التحقق من المدخلات على جانب الخادم (Server-side input validation). الوقاية: تطبيق التحقق من صحة المدخلات وتنظيفها/تعقيمها على الخادم لمنع هجمات XSS حتى لو تم تجاوز التحقق في المتصفح.'
+      },
+      {
+        id: 'U2-CS-2',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Case Studies (1–10)',
+        type: 'CASE',
+        typeLabel: 'دراسة حالة',
+        difficulty: 'تطبيقي',
+        prompt: 'Case Study: Weak Authentication. A company uses only username and password authentication for its internal portal. An employee\'s password is compromised, leading to unauthorized access. • Which authentication improvement could have reduced the risk, and why?',
+        promptAr: 'دراسة حالة: ضعف المصادقة. تستخدم شركة اسم المستخدم وكلمة المرور فقط لبوابتها الداخلية، وتعرضت كلمة مرور موظف للاختراق. ما تحسين المصادقة الذي يقلل الخطر ولماذا؟',
+        modelAnswerEn: 'Improvement: Implementing two-factor authentication (2FA) would reduce the risk. Why: 2FA requires a second factor (something you have or are), so even if a password is compromised, unauthorized access is less likely.',
+        modelAnswerAr: 'التحسين المقترح: تطبيق المصادقة الثنائية (2FA). السبب: لأنها تتطلب عاملاً ثانياً (شيئاً يملكه المستخدم أو يميزه حيوياً)، مما يقلل احتمالية الدخول غير المصرح به عند تسرب كلمة المرور.'
+      },
+      {
+        id: 'U2-CS-3',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Case Studies (1–10)',
+        type: 'CASE',
+        typeLabel: 'دراسة حالة',
+        difficulty: 'تطبيقي',
+        prompt: 'Case Study: Session Management Flaw. A user logs into a banking website but forgets to log out. Later, someone else uses the same computer and gains access to the user\'s account. • What server-side control should be implemented to prevent this, and how does it work?',
+        promptAr: 'دراسة حالة: خلل إدارة الجلسات. يسجل مستخدم دخوله إلى موقع بنكي وينسى تسجيل الخروج، ثم يستخدم شخص آخر الجهاز نفسه ويصل للحساب. ما الضابط المطلوب وكيف يعمل؟',
+        modelAnswerEn: 'Control Needed: Proper session management, such as automatic session timeout or logout after inactivity. How it works: This ensures that sessions are terminated after a period of inactivity, preventing unauthorized access from the same device.',
+        modelAnswerAr: 'الضابط المطلوب: إدارة سليمة للجلسات مثل إنهاء الجلسة تلقائياً أو تسجيل الخروج بعد فترة عدم نشاط. آلية العمل: إغلاق الجلسة تلقائياً عند انقضاء مدة الخمول لمنع استغلال الجلسة المفتوحة على الجهاز نفسه.'
+      },
+      {
+        id: 'U2-CS-4',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Case Studies (1–10)',
+        type: 'CASE',
+        typeLabel: 'دراسة حالة',
+        difficulty: 'تطبيقي',
+        prompt: 'Case Study: Insecure Error Handling. A web application displays detailed error messages, including server paths and database information, when an error occurs. • What is the risk of this practice, and what server-side control should be applied?',
+        promptAr: 'دراسة حالة: معالجة أخطاء غير آمنة. يعرض تطبيق رسائل خطأ مفصلة تشمل مسارات الخادم ومعلومات قاعدة البيانات. ما الخطر وما الضابط المناسب؟',
+        modelAnswerEn: 'Risk: Detailed error messages can reveal sensitive server or database information to attackers. Control: Implement generic error messages and log detailed errors server-side only.',
+        modelAnswerAr: 'الخطر: كشف معلومات حساسة عن الخادم أو قاعدة البيانات للمهاجمين. الضابط: عرض رسائل خطأ عامة للمستخدم وتسجيل التفاصيل الدقيقة في سجلات الخادم فقط.'
+      },
+      {
+        id: 'U2-CS-5',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Case Studies (1–10)',
+        type: 'CASE',
+        typeLabel: 'دراسة حالة',
+        difficulty: 'تطبيقي',
+        prompt: 'Case Study: Single Sign-On (SSO) Implementation. A corporation implements SSO for its intranet, allowing employees to access multiple systems with one login. However, if an attacker compromises one set of credentials, they gain access to all systems. • What additional server-side controls can be used to mitigate this risk in an SSO environment?',
+        promptAr: 'دراسة حالة: تطبيق الدخول الموحد (SSO). يتيح SSO للموظفين الوصول لعدة أنظمة بدخول واحد، لكن اختراق بيانات اعتماد واحدة يفتح جميع الأنظمة. ما الضوابط الإضافية لتخفيف هذا الخطر؟',
+        modelAnswerEn: 'Additional Controls: Use multi-factor authentication, monitor for suspicious activity, and enforce strong password policies. Why: These controls help mitigate the risk of a single compromised credential granting access to all systems.',
+        modelAnswerAr: 'الضوابط الإضافية: استخدام المصادقة متعددة العوامل (MFA)، ومراقبة الأنشطة المشبوهة، وفرض سياسات كلمات مرور قوية للحد من أثر اختراق بيانات اعتماد واحدة.'
+      },
+      {
+        id: 'U2-CS-6',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Case Studies (1–10)',
+        type: 'CASE',
+        typeLabel: 'دراسة حالة',
+        difficulty: 'تطبيقي',
+        prompt: 'Case Study: Basic Access Authentication in Practice. A small business uses Basic access authentication for its internal web portal. Employees complain about frequent login prompts, and a security audit reveals that credentials are being transmitted in base64 encoding over HTTP. • What are the security risks of this approach, and what authentication method(s) would you recommend instead?',
+        promptAr: 'دراسة حالة: مصادقة Basic عملياً. تستخدم شركة صغيرة Basic authentication عبر HTTP وتُرسل البيانات بترميز Base64. ما المخاطر الأمنية وما البديل الموصى به؟',
+        modelAnswerEn: 'Risks: Credentials are sent in base64 (not encrypted), can be intercepted, and are cached by browsers. Recommendation: Use more secure methods such as form-based authentication over HTTPS, or implement multi-factor authentication.',
+        modelAnswerAr: 'المخاطر: إرسال بيانات الاعتماد بترميز Base64 غير المشفر، وإمكانية اعتراضها، وتخزينها مؤقتاً في المتصفحات. التوصية: استخدام مصادقة عبر النماذج فوق HTTPS وتفعيل المصادقة متعددة العوامل (MFA).'
+      },
+      {
+        id: 'U2-CS-7',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Case Studies (1–10)',
+        type: 'CASE',
+        typeLabel: 'دراسة حالة',
+        difficulty: 'تطبيقي',
+        prompt: 'Case Study: Two-Factor Authentication Implementation. A financial services website introduces two-factor authentication (2FA) by requiring users to enter a password and a code sent to their mobile device. Some users attempt to use two different passwords instead. • Why does using two passwords not qualify as true two-factor authentication, and what are the three categories of authentication factors?',
+        promptAr: 'دراسة حالة: تطبيق المصادقة الثنائية (2FA). يحاول بعض المستخدمين استخدام كلمتي مرور بدلاً من كلمة مرور ورمز الهاتف. لماذا لا يُعد ذلك 2FA حقيقية، وما الفئات الثلاث لعوامل المصادقة؟',
+        modelAnswerEn: 'Why two passwords aren\'t 2FA: Both are "something known"; true 2FA requires factors from two different categories (something known, possessed, or inherent). Three categories: Something known (password), something possessed (token), something inherent (biometric).',
+        modelAnswerAr: 'لماذا لا تُعد كلمتا المرور 2FA: لأن كليهما من فئة "شيء تعرفه" (Something known)، بينما تتطلب 2FA عاملين من فئتين مختلفتين. الفئات الثلاث: شيء تعرفه (كلمة مرور)، شيء تملكه (رمز/جهاز)، شيء يميزك حيوياً (بصمة).'
+      },
+      {
+        id: 'U2-CS-8',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Case Studies (1–10)',
+        type: 'CASE',
+        typeLabel: 'دراسة حالة',
+        difficulty: 'تطبيقي',
+        prompt: 'Case Study: Digest Access Authentication Weakness. A company upgrades from Basic to Digest access authentication, believing it to be secure. Later, a penetration test shows that the system is still vulnerable to man-in-the-middle attacks. • Explain why Digest authentication is still considered insecure and what additional measures could be taken to improve authentication security.',
+        promptAr: 'دراسة حالة: ضعف مصادقة Digest. انتقلت شركة من Basic إلى Digest ووجد اختبار الاختراق أنها لا تزال عرضة لهجمات الرجل في المنتصف. لماذا تُعد غير آمنة وما الإجراءات التحسينية؟',
+        modelAnswerEn: 'Why insecure: Vulnerable to man-in-the-middle attacks and possible downgrade to less secure methods. Improvements: Use HTTPS to encrypt all authentication traffic and consider stronger authentication protocols.',
+        modelAnswerAr: 'سبب الضعف: قابليتها لهجمات Man-in-the-middle واحتمال خفض مستوى المصادقة إلى طرق أضعف. التحسينات: استخدام HTTPS لتشفير كامل حركة المصادقة واعتماد بروتوكولات مصادقة أقوى.'
+      },
+      {
+        id: 'U2-CS-9',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Case Studies (1–10)',
+        type: 'CASE',
+        typeLabel: 'دراسة حالة',
+        difficulty: 'تطبيقي',
+        prompt: 'Case Study: Single Sign-On (SSO) Adoption. A university implements SSO, allowing students and staff to access multiple campus services with one login. After a phishing attack, an attacker gains access to a user\'s SSO credentials and all linked services. • What are the benefits and risks of SSO, and what additional controls can help mitigate these risks?',
+        promptAr: 'دراسة حالة: اعتماد SSO في جامعة. تعرض حساب طالب/موظف للتصيد الاحتيالي فوصل المهاجم للخدمات المرتبطة. ما فوائد ومخاطر SSO وما ضوابط التخفيف؟',
+        modelAnswerEn: 'Benefits: Convenience, one login for multiple services. Risks: Compromise of one credential gives access to all services. Mitigation: Use multi-factor authentication, monitor logins, and educate users about phishing.',
+        modelAnswerAr: 'الفوائد: السهولة وتسجيل دخول واحد لعدة خدمات. المخاطر: اختراق بيانات اعتماد واحدة يفتح جميع الخدمات المرتبطة. التخفيف: تفعيل MFA، ومراقبة عمليات الدخول، وتوعية المستخدمين ضد التصيد الاحتيالي.'
+      },
+      {
+        id: 'U2-CS-10',
+        unit: 'U2',
+        unitLabel: 'الوحدة 2: الضوابط من جانب الخادم والمصادقة',
+        sectionLabel: 'Case Studies (1–10)',
+        type: 'CASE',
+        typeLabel: 'دراسة حالة',
+        difficulty: 'تطبيقي',
+        prompt: 'Case Study: Biometrics in Web Authentication. A startup considers using fingerprint authentication for its public-facing web application. However, the development team finds little support for biometrics in standard web authentication flows. • Why are biometrics rarely used in web application authentication, and what are the typical authentication methods for web applications?',
+        promptAr: 'دراسة حالة: القياسات الحيوية في مصادقة الويب. تدرس شركة ناشئة استخدام البصمة لتطبيق ويب عام وتجد دعماً محدوداً. لماذا تقل القياسات الحيوية وما الطرق الشائعة؟',
+        modelAnswerEn: 'Why rare: Limited browser and protocol support, privacy concerns, and technical challenges. Typical methods: Usernames and passwords, sometimes with tokens or OTPs for 2FA.',
+        modelAnswerAr: 'سبب ندرتها: محدودية الدعم في المتصفحات والبروتوكولات، واعتبارات الخصوصية، والتحديات التقنية. الطرق الشائعة: أسماء المستخدمين وكلمات المرور، وقد تُدعم برموز أو OTP للمصادقة الثنائية.'
+      },
+
+      // =========================================================================
+      // UNIT 3: SESSION MANAGEMENT & ACCESS CONTROLS (Set 1: Easy - 30 Questions)
+      // =========================================================================
+      // A. True / False (10 questions)
+      {
+        id: 'U3-TF-1',
+        unit: 'U3',
+        unitLabel: 'الوحدة 3: إدارة الجلسات وضوابط الوصول (Set 1)',
+        sectionLabel: 'A. True / False (1–10)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'سهل',
+        prompt: 'HTTP is a stateless protocol, so each request and response can be independent of other web processes.',
+        promptAr: 'بروتوكول HTTP عديم الحالة (Stateless)، لذا يمكن أن يكون كل طلب واستجابة مستقلاً عن عمليات الويب الأخرى.',
+        correctAnswer: true,
+        answerText: 'True',
+        explanationAr: 'صحيح؛ HTTP بطبيعته عديم الحالة ولا يحتفظ تلقائياً بسياق الجلسة بين الطلبات دون آليات مثل معرفات الجلسة أو الكوكيز.'
+      },
+      {
+        id: 'U3-TF-2',
+        unit: 'U3',
+        unitLabel: 'الوحدة 3: إدارة الجلسات وضوابط الوصول (Set 1)',
+        sectionLabel: 'A. True / False (1–10)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'سهل',
+        prompt: 'A session ID is a unique identifier assigned by a website server to a specific user for the duration of a session.',
+        promptAr: 'معرف الجلسة (Session ID) هو معرّف فريد يمنحه خادم الموقع لمستخدم محدد طوال مدة الجلسة.',
+        correctAnswer: true,
+        answerText: 'True',
+        explanationAr: 'صحيح؛ يربط خادم الويب الطلبات المتتابعة بالمستخدم نفسه عبر معرف جلسة فريد.'
+      },
+      {
+        id: 'U3-TF-3',
+        unit: 'U3',
+        unitLabel: 'الوحدة 3: إدارة الجلسات وضوابط الوصول (Set 1)',
+        sectionLabel: 'A. True / False (1–10)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'سهل',
+        prompt: 'A session cookie normally has a fixed expiration date like a persistent cookie.',
+        promptAr: 'كوكي الجلسة (Session cookie) يمتلك عادةً تاريخ انتهاء ثابت مثل الكوكي الدائم (Persistent cookie).',
+        correctAnswer: false,
+        answerText: 'False',
+        explanationAr: 'خطأ؛ الكوكي الدائم له تاريخ انتهاء محدد، بينما كوكي الجلسة مؤقت ويرتبط بمدة الجلسة أو إغلاق المتصفح.'
+      },
+      {
+        id: 'U3-TF-4',
+        unit: 'U3',
+        unitLabel: 'الوحدة 3: إدارة الجلسات وضوابط الوصول (Set 1)',
+        sectionLabel: 'A. True / False (1–10)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'سهل',
+        prompt: 'A session cookie is stored temporarily and is deleted when the session ends or the browser is closed.',
+        promptAr: 'يُخزّن كوكي الجلسة مؤقتاً ويُحذف عند انتهاء الجلسة أو إغلاق المتصفح.',
+        correctAnswer: true,
+        answerText: 'True',
+        explanationAr: 'صحيح؛ تُحفظ كوكيز الجلسة مؤقتاً في الذاكرة وتُحذف عند انتهاء الجلسة أو إغلاق المتصفح.'
+      },
+      {
+        id: 'U3-TF-5',
+        unit: 'U3',
+        unitLabel: 'الوحدة 3: إدارة الجلسات وضوابط الوصول (Set 1)',
+        sectionLabel: 'A. True / False (1–10)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'سهل',
+        prompt: 'Access control is also known as authorization.',
+        promptAr: 'ضبط الوصول (Access control) يُعرف أيضاً باسم التفويض (Authorization).',
+        correctAnswer: true,
+        answerText: 'True',
+        explanationAr: 'صحيح؛ التفويض / ضبط الوصول يحدد ما يُسمح للمستخدم بالوصول إليه أو تنفيذه بعد التحقق من هويته.'
+      },
+      {
+        id: 'U3-TF-6',
+        unit: 'U3',
+        unitLabel: 'الوحدة 3: إدارة الجلسات وضوابط الوصول (Set 1)',
+        sectionLabel: 'A. True / False (1–10)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'سهل',
+        prompt: 'The Principle of Least Privilege gives running code every permission available on the system.',
+        promptAr: 'مبدأ أقل صلاحية (Principle of Least Privilege) يمنح الكود قيد التشغيل كل الصلاحيات المتاحة في النظام.',
+        correctAnswer: false,
+        answerText: 'False',
+        explanationAr: 'خطأ؛ مبدأ أقل صلاحية يمنح فقط الحد الأدنى من الصلاحيات الضرورية لأداء المهمة المطلوبة.'
+      },
+      {
+        id: 'U3-TF-7',
+        unit: 'U3',
+        unitLabel: 'الوحدة 3: إدارة الجلسات وضوابط الوصول (Set 1)',
+        sectionLabel: 'A. True / False (1–10)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'سهل',
+        prompt: 'RBAC grants access according to the roles of users and groups.',
+        promptAr: 'نموذج RBAC يمنح الوصول بناءً على أدوار المستخدمين والمجموعات.',
+        correctAnswer: true,
+        answerText: 'True',
+        explanationAr: 'صحيح؛ يعتمد Role-Based Access Control على الأدوار الوظيفية أو المجموعات لتحديد الصلاحيات.'
+      },
+      {
+        id: 'U3-TF-8',
+        unit: 'U3',
+        unitLabel: 'الوحدة 3: إدارة الجلسات وضوابط الوصول (Set 1)',
+        sectionLabel: 'A. True / False (1–10)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'سهل',
+        prompt: 'MAC allows subjects to freely set security attributes on protected objects.',
+        promptAr: 'نموذج MAC يسمح للكيانات (Subjects) بتعديل السمات الأمنية على الكائنات المحمية بحرية.',
+        correctAnswer: false,
+        answerText: 'False',
+        explanationAr: 'خطأ؛ في Mandatory Access Control (MAC) يفرض النظام سياسات مركزية ولا يملك المستخدمون حرية تعديل السمات الأمنية للكائنات.'
+      },
+      {
+        id: 'U3-TF-9',
+        unit: 'U3',
+        unitLabel: 'الوحدة 3: إدارة الجلسات وضوابط الوصول (Set 1)',
+        sectionLabel: 'A. True / False (1–10)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'سهل',
+        prompt: 'Deny by Default means an unmatched request should be denied rather than left neutral.',
+        promptAr: 'الرفض الافتراضي (Deny by Default) يعني رفض أي طلب لا يطابق قاعدة سماح صريحة بدلاً من تركه محايداً.',
+        correctAnswer: true,
+        answerText: 'True',
+        explanationAr: 'صحيح؛ إذا لم تنطبق قاعدة سماح واضحة على الطلب، يتم رفضه افتراضياً لتعزيز الأمان.'
+      },
+      {
+        id: 'U3-TF-10',
+        unit: 'U3',
+        unitLabel: 'الوحدة 3: إدارة الجلسات وضوابط الوصول (Set 1)',
+        sectionLabel: 'A. True / False (1–10)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'سهل',
+        prompt: 'Permissions should be validated on every request, including requests initiated by AJAX scripts.',
+        promptAr: 'يجب التحقق من الصلاحيات في كل طلب، بما في ذلك الطلبات التي تبدأ عبر سكربتات AJAX.',
+        correctAnswer: true,
+        answerText: 'True',
+        explanationAr: 'صحيح؛ لا يكفي التحقق عند تسجيل الدخول أو في الواجهة فقط، بل يجب فحص الصلاحيات في كل طلب للخادم بما فيه طلبات AJAX.'
+      },
+
+      // B. Multiple-Choice Questions (10 questions)
+      {
+        id: 'U3-MCQ-1',
+        unit: 'U3',
+        unitLabel: 'الوحدة 3: إدارة الجلسات وضوابط الوصول (Set 1)',
+        sectionLabel: 'B. Multiple-Choice Questions (1–10)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'سهل',
+        prompt: 'What is another name for a session ID?',
+        promptAr: 'ما الاسم الآخر لمعرف الجلسة (Session ID)؟',
+        options: [
+          { key: 'A', label: 'A) Session token' },
+          { key: 'B', label: 'B) Access role' },
+          { key: 'C', label: 'C) Encryption key' },
+          { key: 'D', label: 'D) Security attribute' }
+        ],
+        correctAnswer: 'A',
+        answerText: 'A) Session token',
+        explanationAr: 'يُطلق على معرف الجلسة أيضاً اسم رمز الجلسة (Session token).'
+      },
+      {
+        id: 'U3-MCQ-2',
+        unit: 'U3',
+        unitLabel: 'الوحدة 3: إدارة الجلسات وضوابط الوصول (Set 1)',
+        sectionLabel: 'B. Multiple-Choice Questions (1–10)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'سهل',
+        prompt: 'When does the lecture state that a new session ID is created?',
+        promptAr: 'متى يتم إنشاء معرف جلسة جديد بحسب المحاضرة؟',
+        options: [
+          { key: 'A', label: 'A) On every mouse click' },
+          { key: 'B', label: 'B) When the browser is closed and reopened to visit the site' },
+          { key: 'C', label: 'C) Whenever a file is downloaded' },
+          { key: 'D', label: 'D) Only after a password change' }
+        ],
+        correctAnswer: 'B',
+        answerText: 'B) When the browser is closed and reopened to visit the site',
+        explanationAr: 'عند إغلاق المتصفح وإعادة فتحه لزيارة الموقع تبدأ جلسة جديدة ويُنشأ معرف جلسة جديد.'
+      },
+      {
+        id: 'U3-MCQ-3',
+        unit: 'U3',
+        unitLabel: 'الوحدة 3: إدارة الجلسات وضوابط الوصول (Set 1)',
+        sectionLabel: 'B. Multiple-Choice Questions (1–10)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'سهل',
+        prompt: 'Which item is stored in a temporary memory area and deleted after the session ends?',
+        promptAr: 'أي عنصر يُخزّن في ذاكرة مؤقتة ويُحذف بعد انتهاء الجلسة؟',
+        options: [
+          { key: 'A', label: 'A) Persistent cookie' },
+          { key: 'B', label: 'B) Session cookie' },
+          { key: 'C', label: 'C) Role definition' },
+          { key: 'D', label: 'D) Authorization policy' }
+        ],
+        correctAnswer: 'B',
+        answerText: 'B) Session cookie',
+        explanationAr: 'كوكي الجلسة (Session cookie) يُخزّن مؤقتاً ويُحذف عند انتهاء الجلسة أو إغلاق المتصفح.'
+      },
+      {
+        id: 'U3-MCQ-4',
+        unit: 'U3',
+        unitLabel: 'الوحدة 3: إدارة الجلسات وضوابط الوصول (Set 1)',
+        sectionLabel: 'B. Multiple-Choice Questions (1–10)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'سهل',
+        prompt: 'What can happen if a session ID is compromised?',
+        promptAr: 'ماذا يمكن أن يحدث إذا تم اختراق أو سرقة معرف جلسة (Session ID)؟',
+        options: [
+          { key: 'A', label: 'A) The attacker can impersonate the user' },
+          { key: 'B', label: 'B) The browser becomes stateless' },
+          { key: 'C', label: 'C) The server loses all roles' },
+          { key: 'D', label: 'D) The cookie becomes persistent' }
+        ],
+        correctAnswer: 'A',
+        answerText: 'A) The attacker can impersonate the user',
+        explanationAr: 'إذا حصل المهاجم على معرف جلسة صالح، يمكنه انتحال هوية المستخدم والوصول إلى جلسته.'
+      },
+      {
+        id: 'U3-MCQ-5',
+        unit: 'U3',
+        unitLabel: 'الوحدة 3: إدارة الجلسات وضوابط الوصول (Set 1)',
+        sectionLabel: 'B. Multiple-Choice Questions (1–10)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'سهل',
+        prompt: 'Which principle says code should receive only the permissions required for its tasks?',
+        promptAr: 'أي مبدأ ينص على أن يحصل الكود على الصلاحيات اللازمة لمهامه فقط؟',
+        options: [
+          { key: 'A', label: 'A) Deny by Default' },
+          { key: 'B', label: 'B) Least Privilege' },
+          { key: 'C', label: 'C) Session Fixation' },
+          { key: 'D', label: 'D) Need-to-know logging' }
+        ],
+        correctAnswer: 'B',
+        answerText: 'B) Least Privilege',
+        explanationAr: 'مبدأ أقل صلاحية (Least Privilege) يحد من الصلاحيات بالقدر الضروري فقط لتقليل أثر أي اختراق.'
+      },
+      {
+        id: 'U3-MCQ-6',
+        unit: 'U3',
+        unitLabel: 'الوحدة 3: إدارة الجلسات وضوابط الوصول (Set 1)',
+        sectionLabel: 'B. Multiple-Choice Questions (1–10)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'سهل',
+        prompt: 'Which model is based on organizational roles?',
+        promptAr: 'أي نموذج يعتمد على الأدوار التنظيمية (Organizational roles)؟',
+        options: [
+          { key: 'A', label: 'A) DAC' },
+          { key: 'B', label: 'B) MAC' },
+          { key: 'C', label: 'C) RBAC' },
+          { key: 'D', label: 'D) ABAC' }
+        ],
+        correctAnswer: 'C',
+        answerText: 'C) RBAC',
+        explanationAr: 'نموذج التحكم بالوصول القائم على الأدوار (Role-Based Access Control - RBAC) يربط الصلاحيات بالأدوار.'
+      },
+      {
+        id: 'U3-MCQ-7',
+        unit: 'U3',
+        unitLabel: 'الوحدة 3: إدارة الجلسات وضوابط الوصول (Set 1)',
+        sectionLabel: 'B. Multiple-Choice Questions (1–10)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'سهل',
+        prompt: 'Which model considers attributes of the requester, resource, or context?',
+        promptAr: 'أي نموذج يأخذ بعين الاعتبار سمات الطالب، أو المورد، أو السياق؟',
+        options: [
+          { key: 'A', label: 'A) ABAC' },
+          { key: 'B', label: 'B) RBAC' },
+          { key: 'C', label: 'C) DAC' },
+          { key: 'D', label: 'D) MAC' }
+        ],
+        correctAnswer: 'A',
+        answerText: 'A) ABAC',
+        explanationAr: 'نموذج التحكم بالوصول القائم على السمات (Attribute-Based Access Control - ABAC) يقيّم السمات والسياق.'
+      },
+      {
+        id: 'U3-MCQ-8',
+        unit: 'U3',
+        unitLabel: 'الوحدة 3: إدارة الجلسات وضوابط الوصول (Set 1)',
+        sectionLabel: 'B. Multiple-Choice Questions (1–10)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'سهل',
+        prompt: 'Which model restricts subjects from setting security attributes on objects?',
+        promptAr: 'أي نموذج يمنع الكيانات من تحديد السمات الأمنية على الكائنات؟',
+        options: [
+          { key: 'A', label: 'A) DAC' },
+          { key: 'B', label: 'B) RBAC' },
+          { key: 'C', label: 'C) ABAC' },
+          { key: 'D', label: 'D) MAC' }
+        ],
+        correctAnswer: 'D',
+        answerText: 'D) MAC',
+        explanationAr: 'نموذج Mandatory Access Control (MAC) يفرض السياسات الأمنية بصرامة ولا يسمح للمستخدمين بتغيير سمات الحماية على الكائنات.'
+      },
+      {
+        id: 'U3-MCQ-9',
+        unit: 'U3',
+        unitLabel: 'الوحدة 3: إدارة الجلسات وضوابط الوصول (Set 1)',
+        sectionLabel: 'B. Multiple-Choice Questions (1–10)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'سهل',
+        prompt: 'What should an application do if no access-control rule matches a request?',
+        promptAr: 'ماذا يجب أن يفعل التطبيق إذا لم تطابق أي قاعدة تحكم بالوصول طلباً معيناً؟',
+        options: [
+          { key: 'A', label: 'A) Permit it' },
+          { key: 'B', label: 'B) Ignore it' },
+          { key: 'C', label: 'C) Deny it by default' },
+          { key: 'D', label: 'D) Create a new session' }
+        ],
+        correctAnswer: 'C',
+        answerText: 'C) Deny it by default',
+        explanationAr: 'يجب تطبيق مبدأ الرفض الافتراضي (Deny by default) عند عدم وجود قاعدة سماح صريحة.'
+      },
+      {
+        id: 'U3-MCQ-10',
+        unit: 'U3',
+        unitLabel: 'الوحدة 3: إدارة الجلسات وضوابط الوصول (Set 1)',
+        sectionLabel: 'B. Multiple-Choice Questions (1–10)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'سهل',
+        prompt: 'How often should permissions be validated?',
+        promptAr: 'ما مدى تكرار التحقق من الصلاحيات؟',
+        options: [
+          { key: 'A', label: 'A) Only at login' },
+          { key: 'B', label: 'B) Only for administrator requests' },
+          { key: 'C', label: 'C) On every request' },
+          { key: 'D', label: 'D) Once per browser session' }
+        ],
+        correctAnswer: 'C',
+        answerText: 'C) On every request',
+        explanationAr: 'يجب التحقق من الصلاحيات في كل طلب (On every request) لضمان عدم تجاوز الصلاحيات.'
+      },
+
+      // C. Case Studies / Applied Questions (10 case studies)
+      {
+        id: 'U3-CS-1',
+        unit: 'U3',
+        unitLabel: 'الوحدة 3: إدارة الجلسات وضوابط الوصول (Set 1)',
+        sectionLabel: 'C. Case Studies (1–10)',
+        type: 'CASE',
+        typeLabel: 'دراسة حالة',
+        difficulty: 'تطبيقي',
+        prompt: 'Case 1. A user closes the browser and later reopens it to visit the same site. According to the lecture, what should happen to the session ID?',
+        promptAr: 'الحالة 1: يغلق مستخدم المتصفح ثم يعيد فتحه لاحقاً لزيارة الموقع نفسه. وفق المحاضرة، ماذا يجب أن يحدث لمعرف الجلسة؟',
+        modelAnswerEn: 'A new session ID should be created.',
+        modelAnswerAr: 'يجب إنشاء معرف جلسة جديد (A new session ID should be created).'
+      },
+      {
+        id: 'U3-CS-2',
+        unit: 'U3',
+        unitLabel: 'الوحدة 3: إدارة الجلسات وضوابط الوصول (Set 1)',
+        sectionLabel: 'C. Case Studies (1–10)',
+        type: 'CASE',
+        typeLabel: 'دراسة حالة',
+        difficulty: 'تطبيقي',
+        prompt: 'Case 2. An application server is running under a highly privileged root account. What security principle is being violated?',
+        promptAr: 'الحالة 2: يعمل خادم تطبيقات تحت حساب root ذي صلاحيات مرتفعة جداً. ما المبدأ الأمني الذي يتم انتهاكه؟',
+        modelAnswerEn: 'The Principle of Least Privilege.',
+        modelAnswerAr: 'مبدأ أقل صلاحية (The Principle of Least Privilege).'
+      },
+      {
+        id: 'U3-CS-3',
+        unit: 'U3',
+        unitLabel: 'الوحدة 3: إدارة الجلسات وضوابط الوصول (Set 1)',
+        sectionLabel: 'C. Case Studies (1–10)',
+        type: 'CASE',
+        typeLabel: 'دراسة حالة',
+        difficulty: 'تطبيقي',
+        prompt: 'Case 3. A sales representative is given access to payroll data even though the role does not require it. What should be changed?',
+        promptAr: 'الحالة 3: يُمنح مندوب مبيعات صلاحية الوصول إلى بيانات الرواتب رغم أن دوره لا يتطلب ذلك. ما الذي يجب تغييره؟',
+        modelAnswerEn: 'Remove the unnecessary payroll access and enforce least privilege.',
+        modelAnswerAr: 'إزالة صلاحية الوصول غير الضرورية إلى بيانات الرواتب وتطبيق مبدأ أقل صلاحية.'
+      },
+      {
+        id: 'U3-CS-4',
+        unit: 'U3',
+        unitLabel: 'الوحدة 3: إدارة الجلسات وضوابط الوصول (Set 1)',
+        sectionLabel: 'C. Case Studies (1–10)',
+        type: 'CASE',
+        typeLabel: 'دراسة حالة',
+        difficulty: 'تطبيقي',
+        prompt: 'Case 4. An attacker obtains a valid user session ID and uses it to act as that user. What attack is illustrated?',
+        promptAr: 'الحالة 4: يحصل مهاجم على معرف جلسة صالح لمستخدم ويستخدمه للتصرف نيابة عنه. ما الهجوم الذي يوضحه هذا السيناريو؟',
+        modelAnswerEn: 'Session hijacking.',
+        modelAnswerAr: 'اختطاف الجلسة (Session hijacking).'
+      },
+      {
+        id: 'U3-CS-5',
+        unit: 'U3',
+        unitLabel: 'الوحدة 3: إدارة الجلسات وضوابط الوصول (Set 1)',
+        sectionLabel: 'C. Case Studies (1–10)',
+        type: 'CASE',
+        typeLabel: 'دراسة حالة',
+        difficulty: 'تطبيقي',
+        prompt: 'Case 5. A temporary cookie is deleted when the browser closes. What type of cookie is it?',
+        promptAr: 'الحالة 5: يُحذف كوكي مؤقت عند إغلاق المتصفح. ما نوع هذا الكوكي؟',
+        modelAnswerEn: 'A session cookie.',
+        modelAnswerAr: 'كوكي جلسة (A session cookie).'
+      },
+      {
+        id: 'U3-CS-6',
+        unit: 'U3',
+        unitLabel: 'الوحدة 3: إدارة الجلسات وضوابط الوصول (Set 1)',
+        sectionLabel: 'C. Case Studies (1–10)',
+        type: 'CASE',
+        typeLabel: 'دراسة حالة',
+        difficulty: 'تطبيقي',
+        prompt: 'Case 6. A company assigns permissions according to job roles such as accountant and sales representative. Which access-control model fits?',
+        promptAr: 'الحالة 6: تعيّن شركة الصلاحيات وفق الأدوار الوظيفية مثل محاسب ومندوب مبيعات. أي نموذج تحكم بالوصول يناسب ذلك؟',
+        modelAnswerEn: 'Role-Based Access Control (RBAC).',
+        modelAnswerAr: 'التحكم بالوصول القائم على الأدوار (Role-Based Access Control - RBAC).'
+      },
+      {
+        id: 'U3-CS-7',
+        unit: 'U3',
+        unitLabel: 'الوحدة 3: إدارة الجلسات وضوابط الوصول (Set 1)',
+        sectionLabel: 'C. Case Studies (1–10)',
+        type: 'CASE',
+        typeLabel: 'دراسة حالة',
+        difficulty: 'تطبيقي',
+        prompt: 'Case 7. A security policy uses the requesting user, requested resource, and context to make a decision. Which model is being used?',
+        promptAr: 'الحالة 7: تعتمد سياسة أمنية على المستخدم الطالب والمورد المطلوب والسياق لاتخاذ القرار. أي نموذج يُستخدم؟',
+        modelAnswerEn: 'Attribute-Based Access Control (ABAC).',
+        modelAnswerAr: 'التحكم بالوصول القائم على السمات (Attribute-Based Access Control - ABAC).'
+      },
+      {
+        id: 'U3-CS-8',
+        unit: 'U3',
+        unitLabel: 'الوحدة 3: إدارة الجلسات وضوابط الوصول (Set 1)',
+        sectionLabel: 'C. Case Studies (1–10)',
+        type: 'CASE',
+        typeLabel: 'دراسة حالة',
+        difficulty: 'تطبيقي',
+        prompt: 'Case 8. No explicit rule matches a request for a sensitive resource. What should the application do?',
+        promptAr: 'الحالة 8: لا تطابق أي قاعدة صريحة طلباً للوصول إلى مورد حساس. ماذا يجب أن يفعل التطبيق؟',
+        modelAnswerEn: 'Deny the request by default.',
+        modelAnswerAr: 'رفض الطلب افتراضياً (Deny the request by default).'
+      },
+      {
+        id: 'U3-CS-9',
+        unit: 'U3',
+        unitLabel: 'الوحدة 3: إدارة الجلسات وضوابط الوصول (Set 1)',
+        sectionLabel: 'C. Case Studies (1–10)',
+        type: 'CASE',
+        typeLabel: 'دراسة حالة',
+        difficulty: 'تطبيقي',
+        prompt: 'Case 9. An AJAX request accesses protected data, but the application skips permission checking because the user was already authenticated. What is the recommended correction?',
+        promptAr: 'الحالة 9: يصل طلب AJAX إلى بيانات محمية ويتجاوز التطبيق فحص الصلاحيات لأن المستخدم مصادق عليه مسبقاً. ما التصحيح الموصى به؟',
+        modelAnswerEn: 'Validate permissions on the AJAX request; permissions should be checked on every request.',
+        modelAnswerAr: 'التحقق من الصلاحيات في طلب AJAX؛ إذ يجب فحص الصلاحيات في كل طلب.'
+      },
+      {
+        id: 'U3-CS-10',
+        unit: 'U3',
+        unitLabel: 'الوحدة 3: إدارة الجلسات وضوابط الوصول (Set 1)',
+        sectionLabel: 'C. Case Studies (1–10)',
+        type: 'CASE',
+        typeLabel: 'دراسة حالة',
+        difficulty: 'تطبيقي',
+        prompt: 'Case 10. A server process only needs permission to read a configuration file but is given full system rights. What change is recommended?',
+        promptAr: 'الحالة 10: تحتاج عملية على الخادم إلى قراءة ملف إعدادات فقط ولكنها مُنحت صلاحيات النظام الكاملة. ما التغيير الموصى به؟',
+        modelAnswerEn: 'Run it under an account with only the minimal permissions needed.',
+        modelAnswerAr: 'تشغيل العملية تحت حساب يمتلك الحد الأدنى من الصلاحيات المطلوبة فقط.'
+      },
+
+      // =========================================================================
+      // UNIT 4: CLIENT-SIDE CONTROLS (Lecture 4 - 30 Questions)
+      // =========================================================================
+      // Section A: Multiple-Choice Questions (10 questions)
+      {
+        id: 'U4-MCQ-1',
+        unit: 'U4',
+        unitLabel: 'الوحدة 4: الضوابط من جانب العميل (Client-Side Controls)',
+        sectionLabel: 'Section A: Multiple-Choice Questions (1–10)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'متنوع',
+        prompt: 'Which statement best describes client-side controls?',
+        promptAr: 'أي عبارة تصف ضوابط جانب العميل (Client-side controls) بشكل أفضل؟',
+        options: [
+          { key: 'A', label: 'A. They protect only the web server from database attacks.' },
+          { key: 'B', label: 'B. They protect end users from incidents, vulnerabilities, and attacks occurring within the browser.' },
+          { key: 'C', label: 'C. They replace all server-side security mechanisms.' },
+          { key: 'D', label: 'D. They prevent users from viewing HTML and CSS.' }
+        ],
+        correctAnswer: 'B',
+        answerText: 'B. They protect end users from incidents, vulnerabilities, and attacks occurring within the browser.',
+        explanationAr: 'ضوابط جانب العميل مصممة لحماية المستخدم النهائي من الحوادث والثغرات والهجمات التي تقع داخل المتصفح.'
+      },
+      {
+        id: 'U4-MCQ-2',
+        unit: 'U4',
+        unitLabel: 'الوحدة 4: الضوابط من جانب العميل (Client-Side Controls)',
+        sectionLabel: 'Section A: Multiple-Choice Questions (1–10)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'متنوع',
+        prompt: 'Which example represents semantic validation?',
+        promptAr: 'أي مثال يمثل التحقق الدلالي (Semantic validation)؟',
+        options: [
+          { key: 'A', label: 'A. Checking whether a date uses DD/MM/YYYY.' },
+          { key: 'B', label: 'B. Checking whether a phone number contains digits only.' },
+          { key: 'C', label: 'C. Checking whether a project start date occurs before its end date.' },
+          { key: 'D', label: 'D. Checking whether a username has at least five characters.' }
+        ],
+        correctAnswer: 'C',
+        answerText: 'C. Checking whether a project start date occurs before its end date.',
+        explanationAr: 'التحقق الدلالي يختبر صحة القيمة ضمن سياق الأعمال والمنطق، مثل كون تاريخ البدء قبل تاريخ الانتهاء.'
+      },
+      {
+        id: 'U4-MCQ-3',
+        unit: 'U4',
+        unitLabel: 'الوحدة 4: الضوابط من جانب العميل (Client-Side Controls)',
+        sectionLabel: 'Section A: Multiple-Choice Questions (1–10)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'متنوع',
+        prompt: 'Which validation technique ensures that a mandatory email field is not empty?',
+        promptAr: 'أي أسلوب تحقق يضمن أن حقل البريد الإلكتروني الإلزامي ليس فارغاً؟',
+        options: [
+          { key: 'A', label: 'A. Data range validation' },
+          { key: 'B', label: 'B. Required field validation' },
+          { key: 'C', label: 'C. Allowed characters validation' },
+          { key: 'D', label: 'D. Data length validation' }
+        ],
+        correctAnswer: 'B',
+        answerText: 'B. Required field validation',
+        explanationAr: 'التحقق من الحقول المطلوبة (Required field validation) يضمن وجود قيمة في الحقول الإلزامية.'
+      },
+      {
+        id: 'U4-MCQ-4',
+        unit: 'U4',
+        unitLabel: 'الوحدة 4: الضوابط من جانب العميل (Client-Side Controls)',
+        sectionLabel: 'Section A: Multiple-Choice Questions (1–10)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'متنوع',
+        prompt: 'Why is denylist validation considered a weak primary approach?',
+        promptAr: 'لماذا تُعد قائمة الحظر (Denylist validation) نهجاً أساسياً ضعيفاً؟',
+        options: [
+          { key: 'A', label: 'A. It accepts only fixed options.' },
+          { key: 'B', label: 'B. It cannot process numerical input.' },
+          { key: 'C', label: 'C. Attackers can bypass blocked patterns, and valid input may also be rejected.' },
+          { key: 'D', label: 'D. It requires every valid value to be stored in a database.' }
+        ],
+        correctAnswer: 'C',
+        answerText: 'C. Attackers can bypass blocked patterns, and valid input may also be rejected.',
+        explanationAr: 'يمكن للمهاجمين تجاوز الأنماط المحظورة بطرق بديلة، وقد ترفض القائمة مدخلات صحيحة مثل الفاصلة العليا في الأسماء.'
+      },
+      {
+        id: 'U4-MCQ-5',
+        unit: 'U4',
+        unitLabel: 'الوحدة 4: الضوابط من جانب العميل (Client-Side Controls)',
+        sectionLabel: 'Section A: Multiple-Choice Questions (1–10)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'متنوع',
+        prompt: 'Which approach is strongest for a field that should accept one value from a fixed set?',
+        promptAr: 'أي نهج هو الأقوى لحقل يجب أن يقبل قيمة واحدة من مجموعة محددة؟',
+        options: [
+          { key: 'A', label: 'A. Denylisting' },
+          { key: 'B', label: 'B. Allowlisting' },
+          { key: 'C', label: 'C. Removing all punctuation' },
+          { key: 'D', label: 'D. Disabling JavaScript' }
+        ],
+        correctAnswer: 'B',
+        answerText: 'B. Allowlisting',
+        explanationAr: 'القائمة المسموحة (Allowlisting) تضمن أن القيمة المُرسلة تطابق أحد الخيارات المعتمدة فقط.'
+      },
+      {
+        id: 'U4-MCQ-6',
+        unit: 'U4',
+        unitLabel: 'الوحدة 4: الضوابط من جانب العميل (Client-Side Controls)',
+        sectionLabel: 'Section A: Multiple-Choice Questions (1–10)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'متنوع',
+        prompt: 'What is the purpose of normalization when validating free-form text?',
+        promptAr: 'ما الغرض من التطبيع (Normalization) عند التحقق من النصوص الحرة؟',
+        options: [
+          { key: 'A', label: 'A. To encrypt all text before submission' },
+          { key: 'B', label: 'B. To ensure canonical encoding and remove invalid characters' },
+          { key: 'C', label: 'C. To convert every character to a number' },
+          { key: 'D', label: 'D. To reject all non-Latin scripts' }
+        ],
+        correctAnswer: 'B',
+        answerText: 'B. To ensure canonical encoding and remove invalid characters',
+        explanationAr: 'التطبيع يوحّد الترميز إلى صيغة قياسية (canonical encoding) ويساعد في استبعاد المحارف غير الصالحة.'
+      },
+      {
+        id: 'U4-MCQ-7',
+        unit: 'U4',
+        unitLabel: 'الوحدة 4: الضوابط من جانب العميل (Client-Side Controls)',
+        sectionLabel: 'Section A: Multiple-Choice Questions (1–10)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'متنوع',
+        prompt: 'Which technology allows a user to authorize an application to access resources through providers such as Google?',
+        promptAr: 'أي تقنية تتيح للمستخدم تفويض تطبيق للوصول إلى موارد عبر مزودين مثل Google؟',
+        options: [
+          { key: 'A', label: 'A. OAuth 2.0' },
+          { key: 'B', label: 'B. Content Security Policy' },
+          { key: 'C', label: 'C. Subresource Integrity' },
+          { key: 'D', label: 'D. DOM' }
+        ],
+        correctAnswer: 'A',
+        answerText: 'A. OAuth 2.0',
+        explanationAr: 'يدعم OAuth 2.0 التفويض عبر مزودي الهوية/الموارد الخارجيين.'
+      },
+      {
+        id: 'U4-MCQ-8',
+        unit: 'U4',
+        unitLabel: 'الوحدة 4: الضوابط من جانب العميل (Client-Side Controls)',
+        sectionLabel: 'Section A: Multiple-Choice Questions (1–10)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'متنوع',
+        prompt: 'What is a key role of a JSON Web Token in the lecture?',
+        promptAr: 'ما الدور الرئيسي لرمز JSON Web Token (JWT) في المحاضرة؟',
+        options: [
+          { key: 'A', label: 'A. Designing the user interface' },
+          { key: 'B', label: 'B. Transmitting authentication information in a compact, URL-safe form' },
+          { key: 'C', label: 'C. Scanning JavaScript libraries for vulnerabilities' },
+          { key: 'D', label: 'D. Preventing all DOM manipulation' }
+        ],
+        correctAnswer: 'B',
+        answerText: 'B. Transmitting authentication information in a compact, URL-safe form',
+        explanationAr: 'تُستخدم JWT لنقل معلومات المصادقة بصيغة مدمجة وآمنة للروابط (URL-safe) مع التحقق من صحتها على الخادم.'
+      },
+      {
+        id: 'U4-MCQ-9',
+        unit: 'U4',
+        unitLabel: 'الوحدة 4: الضوابط من جانب العميل (Client-Side Controls)',
+        sectionLabel: 'Section A: Multiple-Choice Questions (1–10)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'متنوع',
+        prompt: 'Which control adds an additional verification layer by requiring more than one form of verification?',
+        promptAr: 'أي ضابط يضيف طبقة تحقق إضافية عبر اشتراط أكثر من شكل من أشكال التحقق؟',
+        options: [
+          { key: 'A', label: 'A. Data format validation' },
+          { key: 'B', label: 'B. Multi-Factor Authentication' },
+          { key: 'C', label: 'C. JavaScript drift detection' },
+          { key: 'D', label: 'D. Required field validation' }
+        ],
+        correctAnswer: 'B',
+        answerText: 'B. Multi-Factor Authentication',
+        explanationAr: 'المصادقة متعددة العوامل (MFA) تتطلب أكثر من وسيلة/عامل تحقق لرفع مستوى الحماية.'
+      },
+      {
+        id: 'U4-MCQ-10',
+        unit: 'U4',
+        unitLabel: 'الوحدة 4: الضوابط من جانب العميل (Client-Side Controls)',
+        sectionLabel: 'Section A: Multiple-Choice Questions (1–10)',
+        type: 'MCQ',
+        typeLabel: 'اختيار من متعدد',
+        difficulty: 'متنوع',
+        prompt: 'Which client-side risk concerns passwords, API tokens, or PII being kept in LocalStorage or browser cache?',
+        promptAr: 'أي خطر من مخاطر جانب العميل يتعلق بحفظ كلمات المرور أو رموز API أو البيانات الشخصية الحساسة في LocalStorage أو ذاكرة المتصفح؟',
+        options: [
+          { key: 'A', label: 'A. JavaScript Drift' },
+          { key: 'B', label: 'B. Broken Client-side Access Control' },
+          { key: 'C', label: 'C. Sensitive Data Stored Client-Side' },
+          { key: 'D', label: 'D. Lack of Third-party Origin Control' }
+        ],
+        correctAnswer: 'C',
+        answerText: 'C. Sensitive Data Stored Client-Side',
+        explanationAr: 'هذا الخطر يتعلق بتخزين البيانات الحساسة في التخزين الدائم أو المؤقت لدى العميل.'
+      },
+
+      // Section B: True / False Questions (10 questions)
+      {
+        id: 'U4-TF-1',
+        unit: 'U4',
+        unitLabel: 'الوحدة 4: الضوابط من جانب العميل (Client-Side Controls)',
+        sectionLabel: 'Section B: True / False Questions (1–10)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'متنوع',
+        prompt: 'Client-side validation removes the need for server-side validation.',
+        promptAr: 'التحقق من جانب العميل يلغي الحاجة إلى التحقق من جانب الخادم.',
+        correctAnswer: false,
+        answerText: 'False',
+        explanationAr: 'خطأ؛ يمكن تجاوز فحوصات جانب العميل، لذا يبقى التحقق من جانب الخادم ضرورياً.'
+      },
+      {
+        id: 'U4-TF-2',
+        unit: 'U4',
+        unitLabel: 'الوحدة 4: الضوابط من جانب العميل (Client-Side Controls)',
+        sectionLabel: 'Section B: True / False Questions (1–10)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'متنوع',
+        prompt: 'Syntactic validation checks whether structured input follows the required format.',
+        promptAr: 'التحقق النحوي (Syntactic validation) يفحص ما إذا كانت المدخلات المهيكلة تتبع الصيغة المطلوبة.',
+        correctAnswer: true,
+        answerText: 'True',
+        explanationAr: 'صحيح؛ مثل التحقق من صيغة التاريخ أو العملات أو أرقام الهوية.'
+      },
+      {
+        id: 'U4-TF-3',
+        unit: 'U4',
+        unitLabel: 'الوحدة 4: الضوابط من جانب العميل (Client-Side Controls)',
+        sectionLabel: 'Section B: True / False Questions (1–10)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'متنوع',
+        prompt: 'Data range validation can verify that a user\'s age is between 18 and 100.',
+        promptAr: 'التحقق من النطاق (Data range validation) يمكنه التحقق من أن عمر المستخدم بين 18 و100.',
+        correctAnswer: true,
+        answerText: 'True',
+        explanationAr: 'صحيح؛ يتحقق من وقوع القيمة الرقمية ضمن الحدود المحددة.'
+      },
+      {
+        id: 'U4-TF-4',
+        unit: 'U4',
+        unitLabel: 'الوحدة 4: الضوابط من جانب العميل (Client-Side Controls)',
+        sectionLabel: 'Section B: True / False Questions (1–10)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'متنوع',
+        prompt: 'An allowlist defines authorized input and excludes values that are not authorized.',
+        promptAr: 'القائمة المسموحة (Allowlist) تحدد المدخلات المصرح بها وتستبعد القيم غير المصرح بها.',
+        correctAnswer: true,
+        answerText: 'True',
+        explanationAr: 'صحيح؛ تُعد القوائم المسموحة نمطاً قوياً للبيانات المهيكلة وحقول الاختيارات الثابتة.'
+      },
+      {
+        id: 'U4-TF-5',
+        unit: 'U4',
+        unitLabel: 'الوحدة 4: الضوابط من جانب العميل (Client-Side Controls)',
+        sectionLabel: 'Section B: True / False Questions (1–10)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'متنوع',
+        prompt: 'Free-form Unicode text is always easy to validate because it contains a small set of characters.',
+        promptAr: 'النص الحر بترميز Unicode سهل التحقق دائماً لأنه يحتوي على مجموعة صغيرة من المحارف.',
+        correctAnswer: false,
+        answerText: 'False',
+        explanationAr: 'خطأ؛ نصوص Unicode الحرة تمثل تحدياً لأنها تشمل نطاقاً واسعاً جداً من المحارف والرموز.'
+      },
+      {
+        id: 'U4-TF-6',
+        unit: 'U4',
+        unitLabel: 'الوحدة 4: الضوابط من جانب العميل (Client-Side Controls)',
+        sectionLabel: 'Section B: True / False Questions (1–10)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'متنوع',
+        prompt: 'Input validation alone is the primary safeguard against Cross-Site Scripting.',
+        promptAr: 'التحقق من المدخلات وحده هو خط الدفاع الأساسي ضد هجمات Cross-Site Scripting (XSS).',
+        correctAnswer: false,
+        answerText: 'False',
+        explanationAr: 'خطأ؛ التحقق من المدخلات ليس الضابط الأساسي الوحيد أو الأول ضد XSS، بل يُدمج مع ترميز المخرجات/التعقيم السياقي و CSP وواجهات DOM الآمنة.'
+      },
+      {
+        id: 'U4-TF-7',
+        unit: 'U4',
+        unitLabel: 'الوحدة 4: الضوابط من جانب العميل (Client-Side Controls)',
+        sectionLabel: 'Section B: True / False Questions (1–10)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'متنوع',
+        prompt: 'Refresh tokens can allow a new access token to be obtained without requiring the user to log in again.',
+        promptAr: 'رموز التحديث (Refresh tokens) يمكن أن تتيح الحصول على رمز وصول جديد دون الحاجة لإعادة تسجيل الدخول.',
+        correctAnswer: true,
+        answerText: 'True',
+        explanationAr: 'صحيح؛ تتيح Refresh tokens تجديد رمز الوصول عند انتهائه دون إجبار المستخدم على تسجيل الدخول الكامل في كل مرة.'
+      },
+      {
+        id: 'U4-TF-8',
+        unit: 'U4',
+        unitLabel: 'الوحدة 4: الضوابط من جانب العميل (Client-Side Controls)',
+        sectionLabel: 'Section B: True / False Questions (1–10)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'متنوع',
+        prompt: 'Anti-CSRF tokens help verify that a request originates from a legitimate source.',
+        promptAr: 'رموز Anti-CSRF تساعد في التحقق من أن الطلب صادر من مصدر شرعي.',
+        correctAnswer: true,
+        answerText: 'True',
+        explanationAr: 'صحيح؛ يجب أن تتضمن أنظمة المصادقة من جانب العميل حماية ضد CSRF مثل Anti-CSRF tokens.'
+      },
+      {
+        id: 'U4-TF-9',
+        unit: 'U4',
+        unitLabel: 'الوحدة 4: الضوابط من جانب العميل (Client-Side Controls)',
+        sectionLabel: 'Section B: True / False Questions (1–10)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'متنوع',
+        prompt: 'JavaScript drift refers to failure to detect changes in client-side assets or code.',
+        promptAr: 'انجراف جافاسكريبت (JavaScript drift) يشير إلى عدم رصد التغييرات في أصول أو شيفرات جانب العميل.',
+        correctAnswer: true,
+        answerText: 'True',
+        explanationAr: 'صحيح؛ التغييرات غير المرصودة في الشيفرات أو الملفات قد تكون ضارة أو ناتجة عن اختراق أو تعديل غير مصرح به.'
+      },
+      {
+        id: 'U4-TF-10',
+        unit: 'U4',
+        unitLabel: 'الوحدة 4: الضوابط من جانب العميل (Client-Side Controls)',
+        sectionLabel: 'Section B: True / False Questions (1–10)',
+        type: 'TF',
+        typeLabel: 'صح / خطأ',
+        difficulty: 'متنوع',
+        prompt: 'Content Security Policy, iframe sandboxing, and subresource integrity are standard browser security controls.',
+        promptAr: 'سياسة أمان المحتوى (CSP) وعزل الإطارات (iframe sandboxing) وسلامة الموارد الفرعية (SRI) هي ضوابط أمان قياسية في المتصفح.',
+        correctAnswer: true,
+        answerText: 'True',
+        explanationAr: 'صحيح؛ تُعد CSP و iframe sandboxing و SRI من آليات أمان المتصفح المهمة التي يُوصى بتفعيلها.'
+      },
+
+      // Section C: Case Study Questions (10 case studies)
+      {
+        id: 'U4-CS-1',
+        unit: 'U4',
+        unitLabel: 'الوحدة 4: الضوابط من جانب العميل (Client-Side Controls)',
+        sectionLabel: 'Section C: Case Study Questions (1–10)',
+        type: 'CASE',
+        typeLabel: 'دراسة حالة',
+        difficulty: 'تطبيقي',
+        prompt: 'Case 1: Registration form validation. A web application accepts a username, age, email address, and country. Users submit blank usernames, ages of 250, malformed email addresses, and country values that are not in the displayed dropdown. Identify four suitable validation controls and explain where server-side validation is still required.',
+        promptAr: 'الحالة 1: التحقق من نموذج التسجيل. يقبل تطبيق اسم مستخدم، وعمر، وبريد إلكتروني، ودولة، ويرسل مستخدمون أسماء فارغة، أو عمراً 250، أو بريداً بصيغة خاطئة، أو دولة خارج القائمة. حدد أربعة ضوابط تحقق مناسبة ووضّح أين يظل التحقق على الخادم مطلوباً.',
+        modelAnswerEn: 'Use required-field validation for the username, range validation for age, format validation for email, and allowlist validation for the country dropdown. Repeat all validation on the server because client-side controls can be changed, disabled, or bypassed.',
+        modelAnswerAr: 'استخدام التحقق من الحقل المطلوب (Required-field) لاسم المستخدم، والتحقق من النطاق (Range) للعمر، والتحقق من الصيغة (Format) للبريد الإلكتروني، والقائمة المسموحة (Allowlist) للدولة؛ مع تكرار جميع الفحوصات على الخادم لأن ضوابط العميل يمكن تعديلها أو تعطيلها أو تجاوزها.'
+      },
+      {
+        id: 'U4-CS-2',
+        unit: 'U4',
+        unitLabel: 'الوحدة 4: الضوابط من جانب العميل (Client-Side Controls)',
+        sectionLabel: 'Section C: Case Study Questions (1–10)',
+        type: 'CASE',
+        typeLabel: 'دراسة حالة',
+        difficulty: 'تطبيقي',
+        prompt: 'Case 2: Denylist failure. A developer blocks the strings <script> and $1=1$ and rejects every apostrophe. A legitimate user named O\'Brian cannot register, while attackers continue to submit modified malicious patterns. Diagnose the design problem and propose a safer validation strategy.',
+        promptAr: 'الحالة 2: فشل قائمة الحظر. يحظر مطور <script> و $1=1$ ويرفض كل فاصلة عليا، فيُمنع مستخدم باسم O\'Brian بينما يستمر المهاجمون في إرسال أنماط معدّلة. شخص المشكلة واقترح استراتيجية آمنة.',
+        modelAnswerEn: 'The denylist is both over-restrictive and incomplete. Replace it with allowlist validation appropriate to each field, accept legitimate characters such as apostrophes where required, normalize input, and validate again on the server. Context-appropriate output handling should also be used for potentially dangerous content.',
+        modelAnswerAr: 'قائمة الحظر مفرطة التقييد وناقصة في الوقت نفسه. الحل: استبدالها بقوائم مسموحة (Allowlist) مناسبة لكل حقل، وقبول المحارف المشروعة مثل الفاصلة العليا عند الحاجة، وتطبيع المدخلات (Normalization)، وإعادة التحقق على الخادم مع معالجة آمنة للمخرجات حسب السياق.'
+      },
+      {
+        id: 'U4-CS-3',
+        unit: 'U4',
+        unitLabel: 'الوحدة 4: الضوابط من جانب العميل (Client-Side Controls)',
+        sectionLabel: 'Section C: Case Study Questions (1–10)',
+        type: 'CASE',
+        typeLabel: 'دراسة حالة',
+        difficulty: 'تطبيقي',
+        prompt: 'Case 3: Multilingual free-form names. A university portal must accept names written in Arabic, Cyrillic, and Latin scripts, including legitimate apostrophes, but it should reject invalid characters. Propose a validation approach based on normalization and allowlisting.',
+        promptAr: 'الحالة 3: أسماء متعددة اللغات. يجب أن تقبل بوابة جامعية أسماء بالعربية والسيريلية واللاتينية مع الفواصل العليا المشروعة وترفض المحارف غير الصالحة. اقترح نهجاً يعتمد على التطبيع والقوائم المسموحة.',
+        modelAnswerEn: 'First normalize text to a canonical encoding. Then allow appropriate Unicode letter categories so Arabic, Cyrillic, and Latin names are accepted. Add an individual-character allowlist for legitimate characters such as apostrophes, reject invalid characters, and enforce the same policy on the server.',
+        modelAnswerAr: 'أولاً تطبيع النص إلى ترميز قياسي (canonical encoding)، ثم السماح بفئات حروف Unicode المناسبة للعربية والسيريلية واللاتينية، وإضافة قائمة مسموحة للمحارف المشروعة كالفاصلة العليا، ورفض المحارف غير الصالحة مع تطبيق السياسة نفسها على الخادم.'
+      },
+      {
+        id: 'U4-CS-4',
+        unit: 'U4',
+        unitLabel: 'الوحدة 4: الضوابط من جانب العميل (Client-Side Controls)',
+        sectionLabel: 'Section C: Case Study Questions (1–10)',
+        type: 'CASE',
+        typeLabel: 'دراسة حالة',
+        difficulty: 'تطبيقي',
+        prompt: 'Case 4: Token lifecycle. A portal issues access tokens that never expire. After a token is copied from a browser, it can be reused indefinitely. Explain the weakness and recommend an expiration and refresh approach.',
+        promptAr: 'الحالة 4: دورة حياة الرمز (Token lifecycle). تصدر بوابة رموز وصول لا تنتهي صلاحيتها، وعند نسخ رمز يمكن إعادة استخدامه إلى ما لا نهاية. اشرح الضعف واقترح آلية انتهاء وتجديد.',
+        modelAnswerEn: 'Non-expiring tokens increase the period in which a stolen token can be abused. Use short-lived access tokens, require re-authentication when appropriate, and use carefully controlled refresh tokens to obtain new access tokens without forcing a full login each time.',
+        modelAnswerAr: 'الرموز التي لا تنتهي تطيل فترة إمكانية إساءة استخدام الرمز المسروق. الحل: استخدام رموز وصول قصيرة العمر (short-lived access tokens)، وطلب إعادة المصادقة عند الحاجة، واستخدام رموز تحديث مضبوطة (refresh tokens) للحصول على رمز وصول جديد دون تسجيل دخول كامل متكرر.'
+      },
+      {
+        id: 'U4-CS-5',
+        unit: 'U4',
+        unitLabel: 'الوحدة 4: الضوابط من جانب العميل (Client-Side Controls)',
+        sectionLabel: 'Section C: Case Study Questions (1–10)',
+        type: 'CASE',
+        typeLabel: 'دراسة حالة',
+        difficulty: 'تطبيقي',
+        prompt: 'Case 5: Sensitive data in browser storage. A shopping application stores passwords, API tokens, and customer PII in LocalStorage so pages can load faster. Identify the relevant client-side risk and recommend corrective actions.',
+        promptAr: 'الحالة 5: بيانات حساسة في تخزين المتصفح. يخزن تطبيق تسوق كلمات المرور ورموز API والبيانات الشخصية في LocalStorage لتسريع التحميل. حدد الخطر واقتراحات المعالجة.',
+        modelAnswerEn: 'The issue is Sensitive Data Stored Client-Side. Do not store passwords, cryptographic secrets, API tokens, or unnecessary PII in LocalStorage or caches. Minimize client-side data, use secure server-side handling, and protect any necessary tokens with short lifetimes and appropriate storage controls.',
+        modelAnswerAr: 'الخطر هو (Sensitive Data Stored Client-Side). يجب عدم حفظ كلمات المرور أو الأسرار التشفيرية أو رموز API أو البيانات الشخصية غير الضرورية في LocalStorage أو الذاكرة المؤقتة، وتقليل البيانات على العميل واعتماد معالجة آمنة على الخادم وحماية الرموز الضرورية بفترات صلاحية قصيرة وضوابط تخزين مناسبة.'
+      },
+      {
+        id: 'U4-CS-6',
+        unit: 'U4',
+        unitLabel: 'الوحدة 4: الضوابط من جانب العميل (Client-Side Controls)',
+        sectionLabel: 'Section C: Case Study Questions (1–10)',
+        type: 'CASE',
+        typeLabel: 'دراسة حالة',
+        difficulty: 'تطبيقي',
+        prompt: 'Case 6: Third-party script exposure. A website loads an analytics library from an uncontrolled external source. The library can read site data and later changes without the security team noticing. Identify two relevant client-side risks and recommend controls.',
+        promptAr: 'الحالة 6: تعرض سكربت طرف ثالث. يحمّل موقع مكتبة تحليلات من مصدر خارجي غير مضبوط ويمكن أن تتغير دون علم فريق الأمان. حدد خطرين من جانب العميل واقترح ضوابط.',
+        modelAnswerEn: 'The risks are Lack of Third-party Origin Control and JavaScript Drift. Restrict permitted origins, use standard browser security controls such as Content Security Policy and subresource integrity where applicable, inventory third-party code, and monitor client-side assets for unexpected changes.',
+        modelAnswerAr: 'الخطران هما: نقص التحكم في مصادر الطرف الثالث (Lack of Third-party Origin Control) وانجراف جافاسكريبت (JavaScript Drift). الضوابط: تقييد المصادر المسموحة، وتفعيل CSP و SRI حيثما أمكن، وجرد أكواد الطرف الثالث، ومراقبة أصول جانب العميل لأي تغييرات غير متوقعة.'
+      },
+      {
+        id: 'U4-CS-7',
+        unit: 'U4',
+        unitLabel: 'الوحدة 4: الضوابط من جانب العميل (Client-Side Controls)',
+        sectionLabel: 'Section C: Case Study Questions (1–10)',
+        type: 'CASE',
+        typeLabel: 'دراسة حالة',
+        difficulty: 'تطبيقي',
+        prompt: 'Case 7: DOM manipulation. A page reads a value from the URL and inserts it directly into the DOM. An attacker crafts a URL that causes malicious script execution. Identify the risk and outline appropriate defensive measures.',
+        promptAr: 'الحالة 7: التلاعب بـ DOM. تقرأ صفحة قيمة من الرابط وتدرجها مباشرة في DOM فيتمكن مهاجم من تنفيذ سكربت ضار عبر رابط مصمم لذلك. حدد الخطر ووضح الإجراءات الدفاعية.',
+        modelAnswerEn: 'This is DOM-based XSS. Do not insert untrusted URL data directly into executable DOM contexts. Validate input, use safe DOM APIs and context-appropriate output encoding or sanitization, apply a restrictive Content Security Policy, and enforce server-side checks where data reaches the server.',
+        modelAnswerAr: 'هذا هجوم DOM-based XSS. يجب عدم إدراج بيانات الرابط غير الموثوقة مباشرة في سياقات DOM القابلة للتنفيذ، واستخدام التحقق من المدخلات وواجهات DOM الآمنة وترميز/تعقيم المخرجات حسب السياق، وتطبيق سياسة أمان محتوى (CSP) صارمة، والتحقق على الخادم عند وصول البيانات إليه.'
+      },
+      {
+        id: 'U4-CS-8',
+        unit: 'U4',
+        unitLabel: 'الوحدة 4: الضوابط من جانب العميل (Client-Side Controls)',
+        sectionLabel: 'Section C: Case Study Questions (1–10)',
+        type: 'CASE',
+        typeLabel: 'دراسة حالة',
+        difficulty: 'تطبيقي',
+        prompt: 'Case 8: Weak authentication design. A student portal uses only a password and accepts sensitive requests without anti-CSRF tokens. Recommend two authentication-related improvements and explain their security value.',
+        promptAr: 'الحالة 8: ضعف تصميم المصادقة. تستخدم بوابة طلاب كلمة مرور فقط وتقبل طلبات حساسة دون رموز anti-CSRF. اقترح تحسينين مرتبطين بالمصادقة واشرح قيمتهما الأمنية.',
+        modelAnswerEn: 'Add Multi-Factor Authentication to require an additional verification form. Add anti-CSRF tokens to sensitive requests so the application can verify legitimate request origin. Token expiration and refresh controls should also be applied if token-based authentication is used.',
+        modelAnswerAr: 'إضافة المصادقة متعددة العوامل (MFA) لطلب عامل تحقق إضافي، وإضافة رموز Anti-CSRF للطلبات الحساسة للتحقق من شرعية مصدر الطلب (مع ضبط انتهاء صلاحية الرموز وتجديدها عند استخدام الرموز).'
+      },
+      {
+        id: 'U4-CS-9',
+        unit: 'U4',
+        unitLabel: 'الوحدة 4: الضوابط من جانب العميل (Client-Side Controls)',
+        sectionLabel: 'Section C: Case Study Questions (1–10)',
+        type: 'CASE',
+        typeLabel: 'دراسة حالة',
+        difficulty: 'تطبيقي',
+        prompt: 'Case 9: Outdated JavaScript library. A web application uses an old JavaScript library with known vulnerabilities, but the organization has no process to identify or update client-side components. Name the risk and propose a basic remediation plan.',
+        promptAr: 'الحالة 9: مكتبة JavaScript قديمة. يستخدم تطبيق مكتبة قديمة ذات ثغرات معروفة ولا توجد آلية لتتبعها أو تحديثها. سمّ الخطر واقترح خطة معالجة أساسية.',
+        modelAnswerEn: 'The risk is Vulnerable and Outdated Components. Maintain an inventory of JavaScript dependencies, detect known vulnerabilities, update or replace affected libraries, test updates, and establish regular monitoring and patching.',
+        modelAnswerAr: 'الخطر هو المكونات الضعيفة والقديمة (Vulnerable and Outdated Components). خطة المعالجة: إعداد سجل/جرد لتبعيات JavaScript، واكتشاف الثغرات المعروفة، وتحديث أو استبدال المكتبات المتأثرة واختبارها، وتطبيق مراقبة وترقيع دوري.'
+      },
+      {
+        id: 'U4-CS-10',
+        unit: 'U4',
+        unitLabel: 'الوحدة 4: الضوابط من جانب العميل (Client-Side Controls)',
+        sectionLabel: 'Section C: Case Study Questions (1–10)',
+        type: 'CASE',
+        typeLabel: 'دراسة حالة',
+        difficulty: 'تطبيقي',
+        prompt: 'Case 10: Monitoring and proprietary information. A company cannot detect client-side code changes in real time. Its production JavaScript also contains developer comments and a proprietary algorithm. Identify the two main risks and recommend mitigations.',
+        promptAr: 'الحالة 10: المراقبة والمعلومات الملكية. لا تستطيع شركة رصد تغييرات كود جانب العميل لحظياً، وتحتوي شيفرة الإنتاج على تعليقات مطورين وخوارزمية ملكية. حدد الخطرين الرئيسيين واقترح المعالجات.',
+        modelAnswerEn: 'The risks are Client-side Security Logging and Monitoring Failures and Including Proprietary Information on the Client-Side. Add real-time monitoring for client-side changes, failures, and data accesses. Remove proprietary algorithms, sensitive business logic, system details, and unnecessary developer comments from delivered client code.',
+        modelAnswerAr: 'الخطران هما: قصور التسجيل والمراقبة الأمنية على جانب العميل (Client-side Security Logging and Monitoring Failures) وتضمين معلومات ملكية على جانب العميل (Including Proprietary Information on the Client-Side). المعالجة: إضافة مراقبة فورية للتغييرات والأخطاء والوصول للبيانات، وإزالة الخوارزميات الملكية ومنطق الأعمال الحساس وتفاصيل النظام وتعليقات المطورين غير الضرورية من كود الإنتاج.'
+      }
+    ];
+
+    // مفتاح التخزين المحلي
+    const STORAGE_KEY = 'ITBS202_U2_U3_U4_QUIZ_STATE_V1';
+
+    // حالة التطبيق
+    let state = {
+      theme: 'light',
+      unitFilter: 'ALL',
+      typeFilter: 'ALL',
+      statusFilter: 'ALL',
+      searchQuery: '',
+      // answers[questionId] = { value: boolean | string, status: 'CORRECT' | 'WRONG', note: string, revealed: boolean }
+      answers: {}
+    };
+
+    // تحميل الحالة من localStorage بأمان
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            ...state,
+            ...parsed,
+            answers: parsed.answers && typeof parsed.answers === 'object' ? parsed.answers : {}
+          };
+        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          state.theme = 'dark';
+        }
+      } catch (err) {
+        console.warn('تعذر قراءة الحالة من التخزين المحلي:', err);
+      }
+    }
+
+    // حفظ الحالة في localStorage بأمان
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.warn('تعذر حفظ الحالة في التخزين المحلي:', err);
+      }
+    }
+
+    // عرض إشعار للمستخدم بدون alert()
+    let toastTimer = null;
+    function showToast(message, tone = 'indigo') {
+      const toast = document.getElementById('customToast');
+      const toastMessage = document.getElementById('toastMessage');
+      const toastDot = document.getElementById('toastDot');
+      if (!toast || !toastMessage || !toastDot) return;
+
+      toastMessage.textContent = message;
+      toastDot.className = 'h-2.5 w-2.5 shrink-0 rounded-full ' + (
+        tone === 'emerald' ? 'bg-emerald-500' :
+        tone === 'rose' ? 'bg-rose-500' : 'bg-indigo-500'
+      );
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2800);
+    }
+
+    // تطبيق الوضع الليلي أو النهاري
+    function applyTheme() {
+      const root = document.documentElement;
+      const icon = document.getElementById('themeIcon');
+      if (state.theme === 'dark') {
+        root.classList.add('dark');
+        if (icon) icon.textContent = '☀️';
+      } else {
+        root.classList.remove('dark');
+        if (icon) icon.textContent = '🌙';
+      }
+    }
+
+    // تصفية الأسئلة وفق الفلاتر والبحث
+    function getFilteredQuestions() {
+      const q = state.searchQuery.trim().toLowerCase();
+      return QUESTIONS.filter((item) => {
+        if (state.unitFilter !== 'ALL' && item.unit !== state.unitFilter) return false;
+        if (state.typeFilter !== 'ALL' && item.type !== state.typeFilter) return false;
+
+        const ans = state.answers[item.id];
+        if (state.statusFilter === 'UNANSWERED' && ans && ans.status) return false;
+        if (state.statusFilter === 'CORRECT' && (!ans || ans.status !== 'CORRECT')) return false;
+        if (state.statusFilter === 'WRONG' && (!ans || ans.status !== 'WRONG')) return false;
+
+        if (q) {
+          const haystack = [
+            item.id,
+            item.prompt,
+            item.promptAr,
+            item.sectionLabel,
+            item.unitLabel,
+            item.answerText || '',
+            item.modelAnswerEn || '',
+            item.modelAnswerAr || '',
+            item.explanationAr || '',
+            ...(item.options ? item.options.map((o) => o.label) : [])
+          ].join(' ').toLowerCase();
+          if (!haystack.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    // تحديث لوحة الإحصائيات وشريط التقدم
+    function updateStats(filtered) {
+      const totalAll = QUESTIONS.length;
+      const shownCount = filtered.length;
+
+      let answeredAll = 0;
+      let correctAll = 0;
+      let wrongAll = 0;
+
+      QUESTIONS.forEach((item) => {
+        const a = state.answers[item.id];
+        if (a && a.status) {
+          answeredAll++;
+          if (a.status === 'CORRECT') correctAll++;
+          else if (a.status === 'WRONG') wrongAll++;
+        }
+      });
+
+      const accuracy = answeredAll > 0 ? Math.round((correctAll / answeredAll) * 100) : 0;
+      const progressPct = totalAll > 0 ? Math.round((answeredAll / totalAll) * 100) : 0;
+
+      document.getElementById('countAll').textContent = totalAll;
+      document.getElementById('statShown').textContent = shownCount;
+      document.getElementById('statAnswered').textContent = `${answeredAll} / ${totalAll}`;
+      document.getElementById('statCorrect').textContent = correctAll;
+      document.getElementById('statWrong').textContent = wrongAll;
+      document.getElementById('statAccuracy').textContent = `${accuracy}%`;
+      document.getElementById('progressBar').style.width = `${progressPct}%`;
+    }
+
+    // تحديث شكل أزرار الفلاتر النشطة
+    function syncFilterButtons() {
+      document.querySelectorAll('.unit-btn').forEach((btn) => {
+        const active = btn.dataset.unit === state.unitFilter;
+        btn.className = active
+          ? 'unit-btn rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs sm:text-sm'
+          : 'unit-btn rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 sm:text-sm';
+      });
+
+      document.querySelectorAll('.type-btn').forEach((btn) => {
+        const active = btn.dataset.type === state.typeFilter;
+        btn.className = active
+          ? 'type-btn rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white dark:bg-indigo-600'
+          : 'type-btn rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200';
+      });
+    }
+
+    // معالجة إجابة صح/خطأ واختيار من متعدد
+    function handleObjectiveAnswer(questionId, chosenValue) {
+      const q = QUESTIONS.find((item) => item.id === questionId);
+      if (!q) return;
+
+      const isCorrect = chosenValue === q.correctAnswer;
+      const prev = state.answers[questionId] || {};
+      state.answers[questionId] = {
+        ...prev,
+        value: chosenValue,
+        status: isCorrect ? 'CORRECT' : 'WRONG',
+        revealed: true
+      };
+      saveState();
+      render();
+      showToast(
+        isCorrect ? 'إجابة صحيحة! أحسنت.' : `إجابة غير صحيحة — الإجابة المعتمدة هي: ${q.answerText}`,
+        isCorrect ? 'emerald' : 'rose'
+      );
+    }
+
+    // تحديث نص دراسة الحالة دون إعادة رسم كاملة تفقد التركيز
+    function handleCaseNoteInput(questionId, noteText) {
+      const prev = state.answers[questionId] || {};
+      state.answers[questionId] = {
+        ...prev,
+        note: noteText
+      };
+      saveState();
+    }
+
+    // إظهار أو إخفاء الإجابة النموذجية لدراسة الحالة
+    function toggleCaseReveal(questionId) {
+      const prev = state.answers[questionId] || {};
+      state.answers[questionId] = {
+        ...prev,
+        revealed: !prev.revealed
+      };
+      saveState();
+      render();
+    }
+
+    // تسجيل التقييم الذاتي لدراسة الحالة
+    function handleCaseSelfGrade(questionId, gradeStatus) {
+      const prev = state.answers[questionId] || {};
+      state.answers[questionId] = {
+        ...prev,
+        status: gradeStatus,
+        revealed: true
+      };
+      saveState();
+      render();
+      showToast(
+        gradeStatus === 'CORRECT' ? 'تم تسجيل إجابتك كـ (صحيح / قريب من النموذجي)' : 'تم وضع السؤال ضمن قائمة (يحتاج مراجعة)',
+        gradeStatus === 'CORRECT' ? 'emerald' : 'rose'
+      );
+    }
+
+    // مسح إجابة سؤال فردي
+    function clearSingleAnswer(questionId) {
+      delete state.answers[questionId];
+      saveState();
+      render();
+      showToast('تم مسح إجابة السؤال.');
+    }
+
+    // بناء بطاقة سؤال واحدة
+    function buildQuestionCard(item, index) {
+      const ans = state.answers[item.id];
+      const article = document.createElement('article');
+
+      let borderClass = 'border-slate-200 dark:border-slate-800';
+      let badgeStatusHtml = `<span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">لم يُجب بعد</span>`;
+
+      if (ans && ans.status === 'CORRECT') {
+        borderClass = 'border-emerald-300 dark:border-emerald-700/70';
+        badgeStatusHtml = `<span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">✓ صحيح / مُتقن</span>`;
+      } else if (ans && ans.status === 'WRONG') {
+        borderClass = 'border-rose-300 dark:border-rose-700/70';
+        badgeStatusHtml = `<span class="rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-800 dark:bg-rose-950 dark:text-rose-300">✕ يحتاج مراجعة</span>`;
+      }
+
+      article.className = `rounded-2xl border ${borderClass} bg-white p-5 shadow-xs transition-colors dark:bg-slate-900 sm:p-6`;
+
+      // رأس البطاقة
+      const headerDiv = document.createElement('div');
+      headerDiv.className = 'flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5 dark:border-slate-800';
+      headerDiv.innerHTML = `
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-extrabold text-white">#${index + 1}</span>
+          <span class="rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">${item.id}</span>
+          <span class="rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300">${item.typeLabel}</span>
+          <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">${item.sectionLabel}</span>
+        </div>
+        <div class="flex items-center gap-2">
+          ${badgeStatusHtml}
+          ${ans ? `<button type="button" data-clear-id="${item.id}" class="clear-q-btn rounded-lg border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-800">مسح</button>` : ''}
+        </div>
+      `;
+      article.appendChild(headerDiv);
+
+      // نص السؤال الإنجليزي والعربي
+      const bodyDiv = document.createElement('div');
+      bodyDiv.className = 'mt-4 space-y-2.5';
+
+      const promptEn = document.createElement('p');
+      promptEn.className = 'en-text rounded-xl bg-slate-50 p-3.5 text-sm font-bold leading-relaxed text-slate-900 dark:bg-slate-950/70 dark:text-slate-100 sm:text-base';
+      promptEn.textContent = item.prompt;
+      bodyDiv.appendChild(promptEn);
+
+      const promptAr = document.createElement('p');
+      promptAr.className = 'text-sm font-semibold leading-relaxed text-slate-700 dark:text-slate-300 sm:text-[15px]';
+      promptAr.textContent = item.promptAr;
+      bodyDiv.appendChild(promptAr);
+
+      // خيارات صح / خطأ
+      if (item.type === 'TF') {
+        const tfWrap = document.createElement('div');
+        tfWrap.className = 'mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2';
+
+        const choices = [
+          { val: true, label: 'True (صح)', sub: 'العبارة صحيحة' },
+          { val: false, label: 'False (خطأ)', sub: 'العبارة خاطئة' }
+        ];
+
+        choices.forEach((ch) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isSelected = ans && ans.value === ch.val;
+          const isRightChoice = ch.val === item.correctAnswer;
+
+          let btnStyle = 'border-slate-200 bg-white text-slate-800 hover:border-indigo-400 hover:bg-indigo-50/40 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-100 dark:hover:border-indigo-500';
+          if (ans && ans.status) {
+            if (isSelected && isRightChoice) {
+              btnStyle = 'border-emerald-500 bg-emerald-50 text-emerald-900 ring-2 ring-emerald-500/20 dark:border-emerald-500 dark:bg-emerald-950/60 dark:text-emerald-200';
+            } else if (isSelected && !isRightChoice) {
+              btnStyle = 'border-rose-500 bg-rose-50 text-rose-900 ring-2 ring-rose-500/20 dark:border-rose-500 dark:bg-rose-950/60 dark:text-rose-200';
+            } else if (!isSelected && isRightChoice && ans.status === 'WRONG') {
+              btnStyle = 'border-emerald-400 bg-emerald-50/60 text-emerald-900 dark:border-emerald-600 dark:bg-emerald-950/30 dark:text-emerald-300';
+            }
+          }
+
+          btn.className = `flex items-center justify-between rounded-xl border p-3.5 text-right transition ${btnStyle}`;
+          btn.innerHTML = `
+            <div>
+              <div class="text-sm font-extrabold">${ch.label}</div>
+              <div class="text-xs opacity-75">${ch.sub}</div>
+            </div>
+            <span class="text-base font-bold">${ans && ans.status ? (isRightChoice ? '✓' : (isSelected ? '✕' : '')) : '○'}</span>
+          `;
+          btn.addEventListener('click', () => handleObjectiveAnswer(item.id, ch.val));
+          tfWrap.appendChild(btn);
+        });
+
+        bodyDiv.appendChild(tfWrap);
+      }
+
+      // خيارات الاختيار من متعدد (MCQ)
+      if (item.type === 'MCQ' && Array.isArray(item.options)) {
+        const mcqWrap = document.createElement('div');
+        mcqWrap.className = 'mt-4 space-y-2.5';
+
+        item.options.forEach((opt) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isSelected = ans && ans.value === opt.key;
+          const isRightChoice = opt.key === item.correctAnswer;
+
+          let btnStyle = 'border-slate-200 bg-white text-slate-800 hover:border-indigo-400 hover:bg-indigo-50/40 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-100 dark:hover:border-indigo-500';
+          if (ans && ans.status) {
+            if (isSelected && isRightChoice) {
+              btnStyle = 'border-emerald-500 bg-emerald-50 text-emerald-950 ring-2 ring-emerald-500/20 dark:border-emerald-500 dark:bg-emerald-950/60 dark:text-emerald-200';
+            } else if (isSelected && !isRightChoice) {
+              btnStyle = 'border-rose-500 bg-rose-50 text-rose-950 ring-2 ring-rose-500/20 dark:border-rose-500 dark:bg-rose-950/60 dark:text-rose-200';
+            } else if (!isSelected && isRightChoice && ans.status === 'WRONG') {
+              btnStyle = 'border-emerald-400 bg-emerald-50/60 text-emerald-900 dark:border-emerald-600 dark:bg-emerald-950/30 dark:text-emerald-300';
+            }
+          }
+
+          btn.className = `en-text flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm font-bold transition ${btnStyle}`;
+          btn.innerHTML = `
+            <span>${opt.label}</span>
+            <span class="shrink-0 text-sm">${ans && ans.status ? (isRightChoice ? '✓' : (isSelected ? '✕' : '')) : '○'}</span>
+          `;
+          btn.addEventListener('click', () => handleObjectiveAnswer(item.id, opt.key));
+          mcqWrap.appendChild(btn);
+        });
+
+        bodyDiv.appendChild(mcqWrap);
+      }
+
+      // دراسة حالة (CASE)
+      if (item.type === 'CASE') {
+        const caseWrap = document.createElement('div');
+        caseWrap.className = 'mt-4 space-y-3';
+
+        const textarea = document.createElement('textarea');
+        textarea.rows = 3;
+        textarea.placeholder = 'اكتب تحليلك أو إجابتك هنا قبل مقارنة الحل النموذجي (اختياري)...';
+        textarea.className = 'w-full rounded-xl border border-slate-300 bg-slate-50 p-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950/70 dark:text-slate-100';
+        textarea.value = (ans && ans.note) || '';
+        textarea.addEventListener('input', (e) => handleCaseNoteInput(item.id, e.target.value));
+        caseWrap.appendChild(textarea);
+
+        const actionsRow = document.createElement('div');
+        actionsRow.className = 'flex flex-wrap items-center gap-2.5';
+
+        const revealBtn = document.createElement('button');
+        revealBtn.type = 'button';
+        revealBtn.className = 'rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 sm:text-sm';
+        revealBtn.textContent = (ans && ans.revealed) ? 'إخفاء الإجابة النموذجية' : 'عرض الإجابة النموذجية وتقييم ذاتي';
+        revealBtn.addEventListener('click', () => toggleCaseReveal(item.id));
+        actionsRow.appendChild(revealBtn);
+
+        const markOkBtn = document.createElement('button');
+        markOkBtn.type = 'button';
+        markOkBtn.className = 'rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 sm:text-sm';
+        markOkBtn.textContent = '✓ أجبت بشكل صحيح / قريب من النموذجي';
+        markOkBtn.addEventListener('click', () => handleCaseSelfGrade(item.id, 'CORRECT'));
+        actionsRow.appendChild(markOkBtn);
+
+        const markReviewBtn = document.createElement('button');
+        markReviewBtn.type = 'button';
+        markReviewBtn.className = 'rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-800 hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-300 sm:text-sm';
+        markReviewBtn.textContent = '✕ أحتاج مراجعة';
+        markReviewBtn.addEventListener('click', () => handleCaseSelfGrade(item.id, 'WRONG'));
+        actionsRow.appendChild(markReviewBtn);
+
+        caseWrap.appendChild(actionsRow);
+
+        if (ans && ans.revealed) {
+          const modelBox = document.createElement('div');
+          modelBox.className = 'mt-3 space-y-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/30';
+          modelBox.innerHTML = `
+            <div class="text-xs font-extrabold text-emerald-900 dark:text-emerald-300">الإجابة النموذجية المعتمدة في الملف:</div>
+            <p class="en-text rounded-xl bg-white/90 p-3 text-xs font-semibold leading-relaxed text-slate-900 dark:bg-slate-900/90 dark:text-slate-100 sm:text-sm">${item.modelAnswerEn}</p>
+            <p class="text-xs font-semibold leading-relaxed text-slate-800 dark:text-slate-200 sm:text-sm">${item.modelAnswerAr}</p>
+          `;
+          caseWrap.appendChild(modelBox);
+        }
+
+        bodyDiv.appendChild(caseWrap);
+      }
+
+      // صندوق الشرح والتوضيح للأسئلة الموضوعية بعد الإجابة
+      if (item.type !== 'CASE' && ans && ans.status) {
+        const expBox = document.createElement('div');
+        expBox.className = 'mt-4 rounded-xl border border-slate-200 bg-slate-50/90 p-3.5 dark:border-slate-800 dark:bg-slate-950/60';
+        expBox.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold text-slate-800 dark:text-slate-200">
+            <span>الإجابة الصحيحة: <span class="en-text font-mono text-emerald-700 dark:text-emerald-400">${item.answerText}</span></span>
+          </div>
+          <p class="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300 sm:text-sm">${item.explanationAr}</p>
+        `;
+        bodyDiv.appendChild(expBox);
+      }
+
+      article.appendChild(bodyDiv);
+      return article;
+    }
+
+    // رسم واجهة الأسئلة
+    function render() {
+      syncFilterButtons();
+      const filtered = getFilteredQuestions();
+      updateStats(filtered);
+
+      const container = document.getElementById('questionsContainer');
+      const emptyState = document.getElementById('emptyState');
+      container.innerHTML = '';
+
+      if (filtered.length === 0) {
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      const fragment = document.createDocumentFragment();
+      filtered.forEach((item, idx) => {
+        fragment.appendChild(buildQuestionCard(item, idx));
+      });
+      container.appendChild(fragment);
+
+      // ربط أزرار المسح الفردية
+      container.querySelectorAll('.clear-q-btn').forEach((btn) => {
+        btn.addEventListener('click', () => clearSingleAnswer(btn.dataset.clearId));
+      });
+    }
+
+    // فتح نافذة ملخص الأداء
+    function openSummaryModal() {
+      const modal = document.getElementById('summaryModal');
+      const content = document.getElementById('summaryContent');
+      if (!modal || !content) return;
+
+      const units = [
+        { code: 'U2', title: 'الوحدة 2: Server-Side Controls & Authentication' },
+        { code: 'U3', title: 'الوحدة 3: Session Management & Access Controls' },
+        { code: 'U4', title: 'الوحدة 4: Client-Side Controls' }
+      ];
+
+      let html = '';
+      units.forEach((u) => {
+        const uQuestions = QUESTIONS.filter((q) => q.unit === u.code);
+        const correct = uQuestions.filter((q) => state.answers[q.id]?.status === 'CORRECT').length;
+        const wrong = uQuestions.filter((q) => state.answers[q.id]?.status === 'WRONG').length;
+        const unanswered = uQuestions.length - correct - wrong;
+        const pct = uQuestions.length > 0 ? Math.round((correct / uQuestions.length) * 100) : 0;
+
+        html += `
+          <div class="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="text-sm font-extrabold text-slate-900 dark:text-white">${u.title}</h4>
+              <span class="rounded-lg bg-indigo-100 px-2.5 py-0.5 text-xs font-extrabold text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300">إتقان: ${pct}% (${correct}/${uQuestions.length})</span>
+            </div>
+            <div class="mt-2.5 flex flex-wrap gap-3 text-xs font-semibold">
+              <span class="text-emerald-700 dark:text-emerald-400">✓ صحيح/مُتقن: ${correct}</span>
+              <span class="text-rose-700 dark:text-rose-400">✕ خطأ/يحتاج مراجعة: ${wrong}</span>
+              <span class="text-slate-500 dark:text-slate-400">○ متبقٍ: ${unanswered}</span>
+            </div>
+          </div>
+        `;
+      });
+
+      const needsReviewItems = QUESTIONS.filter((q) => state.answers[q.id]?.status === 'WRONG');
+      if (needsReviewItems.length > 0) {
+        html += `
+          <div>
+            <h4 class="text-sm font-extrabold text-rose-700 dark:text-rose-400">الأسئلة التي تحتاج إلى مراجعة (${needsReviewItems.length}):</h4>
+            <div class="mt-2 flex flex-wrap gap-2">
+              ${needsReviewItems.map((q) => `
+                <button type="button" data-jump-id="${q.id}" class="jump-q-btn rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 font-mono text-xs font-bold text-rose-800 hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-300">
+                  ${q.id}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      content.innerHTML = html;
+      content.querySelectorAll('.jump-q-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.dataset.jumpId;
+          state.unitFilter = 'ALL';
+          state.typeFilter = 'ALL';
+          state.statusFilter = 'ALL';
+          state.searchQuery = targetId;
+          document.getElementById('statusFilter').value = 'ALL';
+          document.getElementById('searchInput').value = targetId;
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          render();
+        });
+      });
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    // تهيئة الأحداث عند تحميل الصفحة
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      applyTheme();
+      document.getElementById('statusFilter').value = state.statusFilter;
+      document.getElementById('searchInput').value = state.searchQuery;
+      render();
+
+      // تبديل الثيم
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        applyTheme();
+        saveState();
+      });
+
+      // أزرار الوحدات
+      document.querySelectorAll('.unit-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.unitFilter = btn.dataset.unit;
+          saveState();
+          render();
+        });
+      });
+
+      // أزرار أنواع الأسئلة
+      document.querySelectorAll('.type-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.typeFilter = btn.dataset.type;
+          saveState();
+          render();
+        });
+      });
+
+      // تصفية الحالة
+      document.getElementById('statusFilter').addEventListener('change', (e) => {
+        state.statusFilter = e.target.value;
+        saveState();
+        render();
+      });
+
+      // البحث الفوري
+      document.getElementById('searchInput').addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        saveState();
+        render();
+      });
+
+      // مسح الفلاتر
+      document.getElementById('clearFiltersBtn').addEventListener('click', () => {
+        state.unitFilter = 'ALL';
+        state.typeFilter = 'ALL';
+        state.statusFilter = 'ALL';
+        state.searchQuery = '';
+        document.getElementById('statusFilter').value = 'ALL';
+        document.getElementById('searchInput').value = '';
+        saveState();
+        render();
+      });
+
+      // إظهار أو إخفاء حلول جميع دراسات الحالة المعروضة
+      document.getElementById('revealAllCaseBtn').addEventListener('click', () => {
+        const filteredCases = getFilteredQuestions().filter((q) => q.type === 'CASE');
+        if (filteredCases.length === 0) {
+          showToast('لا توجد دراسات حالة ضمن التصفية الحالية.');
+          return;
+        }
+        const anyHidden = filteredCases.some((q) => !state.answers[q.id]?.revealed);
+        filteredCases.forEach((q) => {
+          state.answers[q.id] = {
+            ...(state.answers[q.id] || {}),
+            revealed: anyHidden
+          };
+        });
+        saveState();
+        render();
+        showToast(anyHidden ? 'تم إظهار الحلول النموذجية لدراسات الحالة.' : 'تم إخفاء الحلول النموذجية لدراسات الحالة.');
+      });
+
+      // نافذة التقرير
+      document.getElementById('summaryBtn').addEventListener('click', openSummaryModal);
+      document.getElementById('closeSummaryBtn').addEventListener('click', () => {
+        const m = document.getElementById('summaryModal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      });
+
+      // نافذة إعادة التعيين
+      const resetModal = document.getElementById('resetModal');
+      document.getElementById('resetBtn').addEventListener('click', () => {
+        resetModal.classList.remove('hidden');
+        resetModal.classList.add('flex');
+      });
+      document.getElementById('cancelResetBtn').addEventListener('click', () => {
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+      });
+      document.getElementById('confirmResetBtn').addEventListener('click', () => {
+        state.answers = {};
+        saveState();
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+        render();
+        showToast('تمت إعادة تعيين التقدم بنجاح.', 'emerald');
+      });
+    });
+  </script>
+</body>
+</html>
